@@ -70,6 +70,22 @@ DEFINITIONS_2023 = {
     }.items()
 }
 
+# Static edition-specific paraphrase, not an automatically updated monetary
+# conversion. Section 170 permits amendment by statutory instrument with
+# Cabinet approval; currentness and application must be checked independently.
+SCHEDULE_2023 = {
+    "section": "Schedule",
+    "citation": "Contracts Act, Cap. 284, Schedule (2023 revised edition)",
+    "version_date": "2023-12-31",
+    "value_shillings": 20000,
+    "description": "One currency point is equivalent to twenty thousand shillings in the 2023 edition.",
+    "review_status": "unreviewed_paraphrase",
+    "limitations": "Verify the applicable edition, subsequent amendments under section 170 and any calculation before relying on this value.",
+}
+DEFINITIONS_2023["currency point"]["description"] = SCHEDULE_2023["description"]
+DEFINITIONS_2023["currency point"]["schedule_citation"] = SCHEDULE_2023["citation"]
+DEFINITIONS_2023["currency point"]["limitations"] = SCHEDULE_2023["limitations"]
+
 # These models are issue-spotting checklists. Their conditions are supplied by
 # users; no legal fact, exception, temporal applicability or outcome is inferred.
 # Part VIII definitions apply within that Part unless the context otherwise

@@ -50,8 +50,8 @@ class AutoContinueTests(unittest.TestCase):
         self.assertIn("not a legal rule", packet["notice"])
         self.assertFalse((self.output / "drafts").exists())
         queue = json.loads((self.output / "queue.json").read_text())
-        self.assertEqual(queue["items"][0]["section"], "Schedule")
-        self.assertEqual(queue["items"][0]["coverage"], "indexed_only")
+        self.assertEqual(queue["items"][0]["section"], "1")
+        self.assertEqual(queue["items"][0]["coverage"], "definitions_paraphrased_only")
         self.assertEqual(len(queue["items"]), 171)
 
     def test_disabled_template_needs_no_rights_or_source(self):

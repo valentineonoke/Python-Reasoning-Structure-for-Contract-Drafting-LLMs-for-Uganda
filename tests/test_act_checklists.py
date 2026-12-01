@@ -20,7 +20,7 @@ class CitationAndInventoryTests(unittest.TestCase):
         sections = section_index()
         section9 = sections[8]["provision_inventory"]["provisions"]
         by_id = {x["provision"]: x for x in section9}
-        self.assertEqual(by_id["9(2)"]["status"], "indexed_only")
+        self.assertEqual(by_id["9(2)"]["status"], "checklist")
         self.assertEqual(by_id["9(3)(a)"]["checklist"], "9(3)")
         self.assertEqual(sections[113]["provision_inventory"]["status"], "unreviewed_partial_inventory")
         late = {x["provision"]: x for x in sections[161]["provision_inventory"]["provisions"]}
@@ -32,13 +32,13 @@ class CitationAndInventoryTests(unittest.TestCase):
                 items = {item["provision"]: item for item in sections[number - 1]["provision_inventory"]["provisions"]}
                 self.assertEqual(items[provision]["status"], "checklist")
         section63 = {x["provision"]: x for x in sections[62]["provision_inventory"]["provisions"]}
-        self.assertEqual(section63["63(2)(f)"]["status"], "indexed_only")
+        self.assertEqual(section63["63(2)(f)"]["status"], "checklist")
         self.assertEqual(section63["63(2)(a)"]["status"], "included_in_parent_checklist")
         section65 = {x["provision"]: x for x in sections[64]["provision_inventory"]["provisions"]}
-        self.assertEqual(section65["65(4)(a)"]["status"], "indexed_only")
+        self.assertEqual(section65["65(4)(a)"]["status"], "checklist")
         section53 = {x["provision"]: x for x in sections[52]["provision_inventory"]["provisions"]}
-        self.assertEqual(section53["53(2)(a)"]["status"], "indexed_only")
-        self.assertEqual({x["provision"]: x for x in sections[12]["provision_inventory"]["provisions"]}["13(4)"]["status"], "indexed_only")
+        self.assertEqual(section53["53(2)(a)"]["status"], "checklist")
+        self.assertEqual({x["provision"]: x for x in sections[12]["provision_inventory"]["provisions"]}["13(4)"]["status"], "checklist")
 
 
 class ConsentAndValidityTests(unittest.TestCase):
@@ -141,14 +141,12 @@ class PerformanceTests(unittest.TestCase):
     def test_representatives_and_joint_promisees(self):
         self.assert_indicator("37(2)", {"joint_promisor_died": True, "joint_promisor_survives": True}, "asserted_match")
         self.assert_indicator("40(2)", {"joint_promisee_died": True, "joint_promisee_survives": None}, "unknown")
-        with self.assertRaises(ValueError):
-            analyze({}, section="40(3)")
+        self.assertEqual(analyze({}, section="40(3)")["condition_indicator"], "unknown")
 
     def test_time_place_remain_assertions(self):
         self.assert_indicator("41(1)", {"performance_without_promisee_request": True, "contract_does_not_specify_time": True}, "asserted_match")
         self.assert_indicator("41(4)", {"performance_without_promisee_request": True}, "unknown")
-        with self.assertRaises(ValueError):
-            analyze({}, section="41(6)")
+        self.assertEqual(analyze({}, section="41(6)")["condition_indicator"], "unknown")
 
 
 class ReciprocalAndRemediesTests(unittest.TestCase):
@@ -707,7 +705,92 @@ class AgencyDutiesTests(unittest.TestCase):
         items = {x["provision"]: x for x in section_index()[161]["provision_inventory"]["provisions"]}
         self.assertEqual(items["162(2)(a)"]["status"], "included_in_parent_checklist")
         self.assertEqual(section_index()[169]["coverage"], "partial_formalization")
-        self.assertEqual(section_index()[-1]["coverage"], "indexed_only")
+        self.assertEqual(section_index()[-1]["coverage"], "value_paraphrased_only")
+
+
+class IndexedGapTests(unittest.TestCase):
+    def indicator(self, section, **facts):
+        report = analyze(facts, section=section)
+        self.assertIn("not determined", report["summary"])
+        self.assertIn("Contracts Act, Cap. 284", report["rule"]["citation"])
+        return report["condition_indicator"]
+
+    def test_context_checks_do_not_establish_formation_or_override_other_law(self):
+        self.assertEqual(self.indicator("8(1)"), "unknown")
+        self.assertEqual(self.indicator("8(1)", promise_in_question=True), "asserted_match")
+        self.assertIn("No promise", analyze({}, section="8(1)")["rule"]["limitations"])
+        self.assertIn("9(5)", analyze({}, section="9(2)")["rule"]["limitations"])
+        self.assertIn("Part VIII", analyze({}, section="9(7)")["rule"]["possible_consequence"])
+        self.assertIn("edition", analyze({}, section="13(4)")["rule"]["limitations"])
+
+    def test_performance_by_promisor_and_competent_person_not_conflated(self):
+        base = {"case_shows_intention_promise_to_be_performed_by_promisor": True}
+        self.assertEqual(self.indicator("35(a)", **base), "asserted_match")
+        self.assertEqual(self.indicator("35(b)", **base), "unknown")
+        self.assertEqual(self.indicator("35(b)", **base, competent_person_employed_by_promisor_or_representative=False), "not_matched")
+        self.assertEqual(self.indicator("35(b)", **base, competent_person_employed_by_promisor_or_representative=True), "asserted_match")
+        self.assertIn("relationship", analyze({}, section="35(b)")["rule"]["limitations"])
+
+    def test_joint_release_effects_and_2023_source_wording(self):
+        facts = {"two_or_more_persons_made_joint_promise": True, "promisee_released_one_joint_promisor": True}
+        self.assertEqual(self.indicator("39(a)", **facts), "asserted_match")
+        self.assertEqual(self.indicator("39(b)", **facts), "asserted_match")
+        model = analyze({}, section="40(3)")["rule"]
+        self.assertIn("persons who make a joint promise", model["limitations"])
+        self.assertIn("37(3)", model["limitations"])
+        self.assertEqual(self.indicator("40(3)", persons_who_made_joint_promise_died=True), "asserted_match")
+
+    def test_void_contract_court_discretion_and_cap_are_not_guessed(self):
+        base = {"expenses_incurred_for_contract_performance": True,
+                "contract_became_void_after_performance_under_24_2": True}
+        self.assertEqual(self.indicator("53(2)(b)", **base), "unknown")
+        self.assertEqual(self.indicator("53(2)(b)", **base, court_considers_order_just_in_all_circumstances=False), "not_matched")
+        self.assertEqual(self.indicator("53(2)(b)", **base, court_considers_order_just_in_all_circumstances=True), "asserted_match")
+        c = {**base, "court_considers_order_just_in_all_circumstances": True}
+        self.assertEqual(self.indicator("53(2)(c)", **c), "unknown")
+        self.assertEqual(self.indicator("53(2)(c)", **c, recovery_not_greater_in_value_than_expenses_incurred=False), "not_matched")
+        self.assertEqual(self.indicator("53(2)(c)", **c, recovery_not_greater_in_value_than_expenses_incurred=True), "asserted_match")
+
+    def test_nonfundamental_breach_requires_compensation_review(self):
+        self.assertEqual(self.indicator("63(2)(f)", claimant_committed_fundamental_breach=False), "unknown")
+        self.assertEqual(self.indicator("63(2)(f)", claimant_committed_nonfundamental_breach=True), "asserted_match")
+        report = analyze({"claimant_committed_nonfundamental_breach": True}, section="63(2)(f)")
+        self.assertIn("subject to", report["rule"]["possible_consequence"])
+        self.assertIn("neither compensation", report["rule"]["limitations"])
+
+    def test_frustration_factors_do_not_award_or_calculate(self):
+        self.assertEqual(self.indicator("65(4)(a)", court_assessing_just_sum_under_65_4=True), "unknown")
+        self.assertEqual(self.indicator("65(4)(a)", court_assessing_just_sum_under_65_4=True,
+                         beneficiary_incurred_pre_discharge_expenses_for_contract_performance=True), "asserted_match")
+        report = analyze({}, section="65(4)(b)")
+        self.assertIn("cannot determine", report["rule"]["limitations"])
+        self.assertEqual(self.indicator("65(4)(b)", court_assessing_just_sum_under_65_4=True,
+                         effect_of_frustration_circumstances_on_benefit_in_question=False), "not_matched")
+
+    def test_schedule_is_static_paraphrase_not_automatic_conversion(self):
+        from contract_reasoner.statute import SCHEDULE_2023
+        entry = section_index()[-1]
+        self.assertEqual(entry["coverage"], "value_paraphrased_only")
+        self.assertEqual(entry["schedule_value"]["value_shillings"], 20000)
+        self.assertEqual(SCHEDULE_2023["version_date"], "2023-12-31")
+        self.assertIn("Cap. 284, Schedule", SCHEDULE_2023["citation"])
+        self.assertIn("subsequent amendments", SCHEDULE_2023["limitations"])
+        self.assertNotIn("Schedule", available_rules())
+        self.assertNotIn("currency point", analyze({}, version_date="2010-05-28")["definitions"])
+
+    def test_new_rules_are_discoverable_and_use_three_valued_conditions(self):
+        from contract_reasoner.gap_checks import RULES
+        def leaves(condition):
+            if isinstance(condition, str): return {condition}
+            return set().union(*(leaves(child) for child in next(iter(condition.values()))))
+        for section, model in RULES.items():
+            with self.subTest(section=section):
+                self.assertIn(section, available_rules())
+                self.assertEqual(set(model["elements"]), leaves(model["condition"]))
+                self.assertEqual(self.indicator(section), "unknown")
+                self.assertEqual(self.indicator(section, **dict.fromkeys(model["elements"], True)), "asserted_match")
+                self.assertEqual(self.indicator(section, **dict.fromkeys(model["elements"], False)), "not_matched")
+                self.assertIn(section, section_index()[int(section.split("(")[0]) - 1]["formalized_subsections"])
 
 
 if __name__ == "__main__":

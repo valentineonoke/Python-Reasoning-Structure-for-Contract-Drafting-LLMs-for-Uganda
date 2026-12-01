@@ -51,8 +51,8 @@ class ReasoningTests(unittest.TestCase):
         index = section_index()
         self.assertEqual([entry["section"] for entry in index[:-1]], [str(n) for n in range(1, 171)])
         self.assertEqual(index[-1]["section"], "Schedule")
-        self.assertEqual(index[8]["formalized_subsections"], ["9(1)", "9(3)", "9(5)", "9(6)"])
-        self.assertTrue(all(entry["coverage"] == "indexed_only" for entry in index if entry["section"] not in tuple(map(str, range(1, 171)))))
+        self.assertEqual(set(index[8]["formalized_subsections"]), {"9(1)", "9(2)", "9(3)", "9(4)", "9(5)", "9(6)", "9(7)"})
+        self.assertEqual(index[-1]["coverage"], "value_paraphrased_only")
         for section in map(str, range(2, 9)):
             self.assertEqual(index[int(section)-1]["coverage"], "partial_formalization")
 
@@ -227,7 +227,7 @@ class CLITests(unittest.TestCase):
         example = run("analyze", "--rule", "2(1)", "--facts", "examples/offer-communication-facts.json")
         self.assertEqual(example.returncode, 0, example.stderr)
         self.assertEqual(json.loads(example.stdout)["condition_indicator"], "asserted_match")
-        missing = run("rules", "--rule", "8(1)")
+        missing = run("rules", "--rule", "3(2)")
         self.assertEqual(missing.returncode, 2)
 
     def test_llm_rights_guard_blocks_network(self):
