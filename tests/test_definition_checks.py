@@ -39,9 +39,10 @@ class DefinitionChecksTests(unittest.TestCase):
 
     def test_provenance_validation_and_non_interchangeability(self):
         for check in available_definition_checks().values():
-            self.assertIn(check["section"], ("1", "67"))
+            self.assertIn(check["section"], ("1", "67", "87", "117"))
             self.assertIn("Cap. 284, s. " + check["section"] + ", definition of " + check["term"], check["citation"])
-            self.assertEqual(check["scope"], "Act-wide unless the context otherwise requires" if check["section"] == "1" else "Part VIII, unless the context otherwise requires")
+            scopes = {"1": "Act-wide unless the context otherwise requires", "67": "Part VIII, unless the context otherwise requires", "87": "Part IX, unless the context otherwise requires", "117": "Part X, unless the context otherwise requires"}
+            self.assertEqual(check["scope"], scopes[check["section"]])
             self.assertEqual(check["review_status"], "unreviewed_partial_checklist")
         with self.assertRaises(ValueError):
             available_definition_checks("2010-05-28")
@@ -64,7 +65,7 @@ class DefinitionChecksTests(unittest.TestCase):
         sections = section_index()
         for number in (1, 67, 87, 117):
             item = sections[number - 1]["provision_inventory"]["provisions"][0]
-            self.assertEqual(item["status"], "definitions_partially_formalized" if number in (1, 67) else "definitions_paraphrased_only")
+            self.assertEqual(item["status"], "definitions_partially_formalized")
             self.assertIsNone(item["checklist"])
         self.assertEqual(len(sections[0]["definition_checklists"]), 21)
         terms = {item["term"]: item for item in sections[0]["definition_term_inventory"]}
@@ -74,6 +75,9 @@ class DefinitionChecksTests(unittest.TestCase):
         self.assertEqual(terms["voidable contract"]["status"], "partial_checklist")
         self.assertEqual(len(sections[66]["definition_checklists"]), 7)
         self.assertTrue(all(x["status"] == "partial_checklist" for x in sections[66]["definition_term_inventory"]))
+        for number, count in ((87, 6), (117, 3)):
+            self.assertEqual(len(sections[number - 1]["definition_checklists"]), count)
+            self.assertTrue(all(x["status"] == "partial_checklist" for x in sections[number - 1]["definition_term_inventory"]))
         for number in (1, 67, 87, 117):
             section = sections[number - 1]
             for identifier in section["definition_checklists"]:
@@ -207,6 +211,73 @@ class PartEightDefinitionChecksTests(unittest.TestCase):
         self.assertIn("Part VIII", check["scope"])
         proc = subprocess.run([sys.executable, "-m", "contract_reasoner", "definition-checks", "--version", "2010-05-28"], text=True, capture_output=True)
         self.assertNotEqual(proc.returncode, 0)
+
+
+class BailmentPledgeAndAgencyDefinitionsTests(unittest.TestCase):
+    def indicator(self, check, facts):
+        return analyze_definition(facts, check)["condition_indicator"]
+
+    def test_bailment_requires_delivery_purpose_and_conditional_contract(self):
+        base = {"goods_delivered_by_one_person_to_another": True, "delivery_for_some_purpose": True}
+        returns = "contract_to_return_goods_when_purpose_accomplished"
+        disposal = "contract_to_dispose_of_goods_on_deliverers_direction_when_purpose_accomplished"
+        self.assertEqual(self.indicator("s87:bailment", base), "unknown")
+        for branch in (returns, disposal):
+            with self.subTest(branch=branch):
+                self.assertEqual(self.indicator("s87:bailment", {**base, branch: True}), "asserted_match")
+                self.assertEqual(self.indicator("s87:bailment", {**base, branch: True, "delivery_for_some_purpose": False}), "not_matched")
+        self.assertEqual(self.indicator("s87:bailment", {**base, returns: False, disposal: False}), "not_matched")
+        model = available_definition_checks()["s87:bailment"]
+        self.assertIn("Sections 88 and 89", model["limitations"])
+        self.assertNotIn("purpose_has_been_accomplished", model["elements"])
+
+    def test_pledge_requires_bailment_and_either_security_purpose(self):
+        for branch in ("bailment_as_security_for_payment_of_debt", "bailment_as_security_for_performance_of_promise"):
+            with self.subTest(branch=branch):
+                self.assertEqual(self.indicator("s87:pledge", {branch: True}), "unknown")
+                self.assertEqual(self.indicator("s87:pledge", {branch: True, "bailment_of_goods": True}), "asserted_match")
+                self.assertEqual(self.indicator("s87:pledge", {branch: True, "bailment_of_goods": False}), "not_matched")
+        self.assertEqual(self.indicator("s87:pledgee", {}), "unknown")
+        self.assertEqual(self.indicator("s87:pledgor", {"person_gives_pledge_to_another": True}), "asserted_match")
+        self.assertIn("section 88", available_definition_checks()["s87:bailee"]["limitations"].lower())
+        self.assertIn("section 88", available_definition_checks()["s87:bailor"]["limitations"].lower())
+
+    def test_agent_and_principal_have_distinct_alternatives(self):
+        checks = {
+            "s117:agent": ("person_employed_by_principal_to_do_act_for_principal", "person_employed_by_principal_to_represent_in_dealing_with_third_person"),
+            "s117:principal": ("person_employs_agent_to_do_act_for_person", "person_employs_agent_to_represent_in_dealing_with_third_person"),
+        }
+        for identifier, branches in checks.items():
+            self.assertEqual(self.indicator(identifier, {}), "unknown")
+            for branch in branches:
+                with self.subTest(identifier=identifier, branch=branch):
+                    self.assertEqual(self.indicator(identifier, {branch: True}), "asserted_match")
+            self.assertEqual(self.indicator(identifier, {key: False for key in branches}), "not_matched")
+            self.assertIn("does not", available_definition_checks()[identifier]["limitations"])
+
+    def test_subagent_requires_employment_and_control_by_same_agent(self):
+        employed = "person_employed_by_agent"
+        control = "person_acts_under_same_agent_control_in_business_of_agency"
+        self.assertEqual(self.indicator("s117:sub_agent", {employed: True}), "unknown")
+        self.assertEqual(self.indicator("s117:sub_agent", {employed: True, control: True}), "asserted_match")
+        self.assertEqual(self.indicator("s117:sub_agent", {employed: True, control: False}), "not_matched")
+        self.assertIn("does not require lawful or proper appointment", available_definition_checks()["s117:sub_agent"]["limitations"])
+
+    def test_scope_citation_edition_cli_and_no_automatic_propagation(self):
+        from contract_reasoner.reasoning import analyze
+        for identifier, section, scope in (("s87:bailment", "87", "Part IX"), ("s117:agent", "117", "Part X")):
+            model = available_definition_checks()[identifier]
+            self.assertEqual(model["section"], section)
+            self.assertIn("Cap. 284, s. " + section, model["citation"])
+            self.assertIn(scope, model["scope"])
+            with self.assertRaises(ValueError):
+                analyze_definition({}, identifier, version_date="2010-05-28")
+        self.assertTrue(all(check["value"] is None for check in analyze({}, section="88")["checks"]))
+        proc = subprocess.run([sys.executable, "-m", "contract_reasoner", "definition-checks", "--check", "s117:agent"], text=True, capture_output=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        model = json.loads(proc.stdout)["definition_checks"]["s117:agent"]
+        self.assertEqual(model["section"], "117")
+        self.assertIn("Part X", model["scope"])
 
 
 if __name__ == "__main__":

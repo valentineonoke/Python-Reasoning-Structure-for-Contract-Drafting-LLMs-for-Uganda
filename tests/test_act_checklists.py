@@ -322,7 +322,7 @@ class BailmentTests(unittest.TestCase):
                 self.assertEqual(definition["review_status"], "unreviewed_paraphrase")
         self.assertIn("purpose", DEFINITIONS_PART_IX_2023["bailment"]["description"])
         self.assertEqual(set(section_index()[86]["definition_terms"]), expected)
-        self.assertEqual(section_index()[86]["coverage"], "definitions_paraphrased_only")
+        self.assertEqual(section_index()[86]["coverage"], "definitions_partially_formalized")
         self.assertEqual(analyze({}, section="91")["definitions"]["bailee"]["section"], "87")
         self.assertNotIn("bailee", analyze({}, version_date="2010-05-28")["definitions"])
 
@@ -513,7 +513,7 @@ class AgencyTests(unittest.TestCase):
                 self.assertEqual(definition["review_status"], "unreviewed_paraphrase")
                 self.assertIn("Part X", definition["scope"])
                 self.assertIn("Cap. 284", definition["citation"])
-        self.assertEqual(section_index()[116]["coverage"], "definitions_paraphrased_only")
+        self.assertEqual(section_index()[116]["coverage"], "definitions_partially_formalized")
         self.assertEqual(set(section_index()[116]["definition_terms"]), expected)
         self.assertEqual(analyze({}, section="118")["definitions"]["sub-agent"]["section"], "117")
         self.assertNotIn("sub-agent", analyze({}, version_date="2010-05-28")["definitions"])

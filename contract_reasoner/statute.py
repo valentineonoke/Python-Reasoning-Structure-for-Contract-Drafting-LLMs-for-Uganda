@@ -127,6 +127,11 @@ DEFINITIONS_PART_IX_2023 = {
     }.items()
 }
 
+DEFINITIONS_PART_IX_2023["bailment"]["limitations"] = (
+    "The attachment of the deliverer's direction to the return branch requires review. "
+    "Sections 88 and 89 separately address pre-existing possession and delivery; no automatic inference is made."
+)
+
 # Section 117 applies within Part X unless the context otherwise requires.
 # These labels do not independently establish that any agency relationship exists.
 DEFINITIONS_PART_X_2023 = {

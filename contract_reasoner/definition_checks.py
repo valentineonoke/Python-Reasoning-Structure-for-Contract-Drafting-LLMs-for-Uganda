@@ -201,6 +201,52 @@ CHECKS.update({
 })
 
 
+CHECKS.update({
+    "s87:bailee": _term("bailee", {
+        "goods_delivered_to_person": "Goods are delivered to the person",
+    }, "goods_delivered_to_person",
+        "This issue check does not establish a bailment or the recipient's rights. Section 88 separately addresses a person already in possession; section 89 addresses delivery. Neither is automatically applied.", section="87"),
+    "s87:bailment": _term("bailment", {
+        "goods_delivered_by_one_person_to_another": "Goods are delivered by one person to another",
+        "delivery_for_some_purpose": "The goods are delivered for a purpose",
+        "contract_to_return_goods_when_purpose_accomplished": "There is a contract for the goods to be returned when the purpose is accomplished",
+        "contract_to_dispose_of_goods_on_deliverers_direction_when_purpose_accomplished": "There is a contract to dispose of the goods according to the deliverer's direction when the purpose is accomplished",
+    }, all_("goods_delivered_by_one_person_to_another", "delivery_for_some_purpose", any_("contract_to_return_goods_when_purpose_accomplished", "contract_to_dispose_of_goods_on_deliverers_direction_when_purpose_accomplished")),
+        "The attachment of the deliverer's direction to the return branch requires legal review. This check does not require that the purpose is already accomplished or infer an obligation to return. Sections 88 and 89 address other possession and delivery circumstances and are not automatically applied.", section="87"),
+    "s87:bailor": _term("bailor", {
+        "person_delivers_goods": "The person delivers the goods",
+    }, "person_delivers_goods",
+        "This issue check does not establish a bailment or ownership. Section 88 separately addresses bailment by a person already in possession and the status of the owner; it is not automatically applied.", section="87"),
+    "s87:pledge": _term("pledge", {
+        "bailment_of_goods": "There is a bailment of goods",
+        "bailment_as_security_for_payment_of_debt": "The goods are bailed as security for payment of a debt",
+        "bailment_as_security_for_performance_of_promise": "The goods are bailed as security for performance of a promise",
+    }, all_("bailment_of_goods", any_("bailment_as_security_for_payment_of_debt", "bailment_as_security_for_performance_of_promise")),
+        "Bailment and security are asserted, not automatically inferred from other checks. This does not determine the validity, priority, enforcement or redemption of the pledge; review sections 109–115 and other applicable law.", section="87"),
+    "s87:pledgee": _term("pledgee", {
+        "pledge_deposited_with_person": "A pledge is deposited with the person",
+    }, "pledge_deposited_with_person", "This does not establish a valid pledge, its terms, or any right to retain or sell; review the related provisions.", section="87"),
+    "s87:pledgor": _term("pledgor", {
+        "person_gives_pledge_to_another": "The person gives a pledge to another person",
+    }, "person_gives_pledge_to_another", "The check does not determine title, authority, validity or the rights and obligations of the parties.", section="87"),
+    "s117:agent": _term("agent", {
+        "person_employed_by_principal_to_do_act_for_principal": "The person is employed by a principal to do an act for that principal",
+        "person_employed_by_principal_to_represent_in_dealing_with_third_person": "The person is employed by a principal to represent the principal in dealing with a third person",
+    }, any_("person_employed_by_principal_to_do_act_for_principal", "person_employed_by_principal_to_represent_in_dealing_with_third_person"),
+        "Employment for a purpose is asserted; the checklist does not require the act or dealing to have occurred. It does not establish authority, capacity, personal employment status, validity or liability; see sections 118–126 and applicable law.", section="117"),
+    "s117:principal": _term("principal", {
+        "person_employs_agent_to_do_act_for_person": "The person employs an agent to do an act for that person",
+        "person_employs_agent_to_represent_in_dealing_with_third_person": "The person employs an agent to represent that person in dealing with a third person",
+    }, any_("person_employs_agent_to_do_act_for_person", "person_employs_agent_to_represent_in_dealing_with_third_person"),
+        "Employment for a purpose is asserted; no completed act or third-party dealing is required by this check. It does not establish authority, capacity or liability; see the related provisions.", section="117"),
+    "s117:sub_agent": _term("sub-agent", {
+        "person_employed_by_agent": "The person is employed by an agent",
+        "person_acts_under_same_agent_control_in_business_of_agency": "The person acts under that agent's control in the business of the agency",
+    }, all_("person_employed_by_agent", "person_acts_under_same_agent_control_in_business_of_agency"),
+        "This does not require lawful or proper appointment, or decide responsibility. Sections 124–128 address delegation, sub-agents and other appointed agents; their interaction needs legal review.", section="117"),
+})
+
+
 def available_definition_checks(version_date="2023-12-31"):
     if version_date != "2023-12-31":
         raise ValueError("definition checks are available only for the 2023 edition")
@@ -209,7 +255,9 @@ def available_definition_checks(version_date="2023-12-31"):
         item = deepcopy(original)
         clause = f", para. ({item['clause']})" if item.get("clause") else ""
         scope = {"1": "Act-wide unless the context otherwise requires",
-                 "67": "Part VIII, unless the context otherwise requires"}[item["section"]]
+                 "67": "Part VIII, unless the context otherwise requires",
+                 "87": "Part IX, unless the context otherwise requires",
+                 "117": "Part X, unless the context otherwise requires"}[item["section"]]
         item.update({"scope": scope,
                      "citation": f"Contracts Act, Cap. 284, s. {item['section']}, definition of {item['term']}{clause} (2023 revised edition)",
                      "review_status": "unreviewed_partial_checklist"})

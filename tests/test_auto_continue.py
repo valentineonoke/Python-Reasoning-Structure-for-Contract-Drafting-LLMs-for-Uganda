@@ -63,6 +63,13 @@ class AutoContinueTests(unittest.TestCase):
         self.assertEqual(len(packet67["definition_checklists"]), 7)
         terms67 = {item["term"]: item for item in packet67["definition_term_inventory"]}
         self.assertEqual(terms67["contract of guarantee"]["checklists"], ["s67:contract_of_guarantee"])
+        for number, count, term, identifier in (("87", 6, "bailment", "s87:bailment"), ("117", 3, "agent", "s117:agent")):
+            queue_item = next(item for item in queue["items"] if item["section"] == number)
+            packet = json.loads((self.output / queue_item["packet"]).read_text())
+            self.assertEqual(packet["coverage"], "definitions_partially_formalized")
+            self.assertEqual(len(packet["definition_checklists"]), count)
+            terms = {item["term"]: item for item in packet["definition_term_inventory"]}
+            self.assertEqual(terms[term]["checklists"], [identifier])
 
     def test_disabled_template_needs_no_rights_or_source(self):
         self.write_manifest([{"enabled": False}])
