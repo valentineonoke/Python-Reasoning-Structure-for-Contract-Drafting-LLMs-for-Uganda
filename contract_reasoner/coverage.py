@@ -208,14 +208,21 @@ def section_index():
             related.insert(0, "9(1)")
         elif number in (17, 22):
             related.append(str(number))
-        definition_checks = list(available_definition_checks()) if number == 1 else []
+        all_definition_checks = available_definition_checks() if number == 1 else {}
+        definition_checks = list(all_definition_checks)
+        terms = (DEFINITIONS_2023 if number == 1 else DEFINITIONS_PART_VIII_2023 if number == 67
+                 else DEFINITIONS_PART_IX_2023 if number == 87 else DEFINITIONS_PART_X_2023 if number == 117 else {})
+        term_inventory = [{"term": term,
+                           "status": "partial_checklist" if any(model["term"] == term for model in all_definition_checks.values()) else "paraphrased_only",
+                           "checklists": [key for key, model in all_definition_checks.items() if model["term"] == term]}
+                          for term in sorted(terms)]
         result.append({"section": str(number), "topic": topic, "version_date": "2023-12-31",
                        "source": SOURCE_2023, "citation": f"Contracts Act, Cap. 284, s. {number} (2023 revised edition)",
                        "coverage": "definitions_partially_formalized" if number == 1 else "definitions_paraphrased_only" if number in (67, 87, 117) else "partial_formalization" if related else "indexed_only",
                        "formalized_subsections": related,
                        "provision_inventory": provision_status(number, set(related), definition_checks),
                        "definition_checklists": definition_checks,
-                       "definition_terms": sorted(DEFINITIONS_2023) if number == 1 else sorted(DEFINITIONS_PART_VIII_2023) if number == 67 else sorted(DEFINITIONS_PART_IX_2023) if number == 87 else sorted(DEFINITIONS_PART_X_2023) if number == 117 else []})
+                       "definition_terms": sorted(terms), "definition_term_inventory": term_inventory})
     result.append({"section": "Schedule", "topic": "Currency point", "version_date": "2023-12-31",
                    "source": SOURCE_2023, "citation": SCHEDULE_2023["citation"], "coverage": "value_paraphrased_only", "formalized_subsections": [],
                    "schedule_value": dict(SCHEDULE_2023),

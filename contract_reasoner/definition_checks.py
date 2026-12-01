@@ -3,6 +3,8 @@
 These identifiers are scoped to a named definition; they are not numbered
 subsections of section 1. User assertions and matches are not legal findings.
 """
+from copy import deepcopy
+
 from .communication import all_, any_
 from .reasoning import evaluate_condition
 from .statute import ACT_2023
@@ -49,13 +51,115 @@ CHECKS = {
 }
 
 
+# Section 1 term identifiers are separate from statutory subsection identifiers.
+# These do not automatically establish facts for other section checklists.
+def _term(term, elements, condition, limitations):
+    return {"term": term, "section": "1", "description": f"Section 1 definition of {term}",
+            "elements": elements, "condition": condition,
+            "possible_consequence": "The asserted facts raise the named definition for review, not a legal finding.",
+            "limitations": limitations}
+
+
+CHECKS.update({
+    "s1:acceptance": _term("acceptance", {
+        "assent_to_offer": "An assent to an offer was made",
+        "assent_by_person_to_whom_offer_was_made": "The assent was made by the person to whom the offer was made",
+    }, all_("assent_to_offer", "assent_by_person_to_whom_offer_was_made"),
+        "Whether an offer and assent exist, communication and timing must be independently reviewed under Part II."),
+    "s1:agreement": _term("agreement", {
+        "promise_or_set_of_promises_forming_consideration_for_each_other": "There is a promise or set of promises forming consideration for each other",
+    }, "promise_or_set_of_promises_forming_consideration_for_each_other",
+        "This deliberately composite assertion does not decide the relationship between a single promise and consideration; verify the text and interpretation."),
+    "s1:coercion": _term("coercion", {
+        "commission_of_act_forbidden_under_any_law": "An act forbidden under any law was committed",
+        "threat_to_commit_act_forbidden_under_any_law": "There was a threat to commit an act forbidden under any law",
+        "unlawful_detention_of_property": "Property was unlawfully detained",
+        "threat_to_detain_property": "There was a threat to detain property",
+        "conduct_to_prejudice_of_any_person": "The conduct was to the prejudice of a person",
+        "intention_to_cause_person_to_enter_agreement": "There was an intention to cause a person to enter an agreement",
+    }, all_(any_("commission_of_act_forbidden_under_any_law", "threat_to_commit_act_forbidden_under_any_law", "unlawful_detention_of_property", "threat_to_detain_property"), "conduct_to_prejudice_of_any_person", "intention_to_cause_person_to_enter_agreement"),
+        "The person prejudiced need not be assumed to be the person intended to enter the agreement. The source's structure and whether 'unlawful' qualifies the threatened detention require legal review; no such qualifier is added here. Section 15 addresses consequences separately."),
+    "s1:consent": _term("consent", {
+        "agreement_of_two_or_more_persons": "Two or more persons agreed",
+        "agreement_obtained_freely": "Their agreement was obtained freely",
+        "agreement_upon_same_thing": "They agreed upon the same thing",
+        "agreement_in_same_sense": "They agreed in the same sense",
+    }, all_("agreement_of_two_or_more_persons", "agreement_obtained_freely", "agreement_upon_same_thing", "agreement_in_same_sense"),
+        "This does not infer free consent or resolve section 12 and related grounds; verify factual and legal context."),
+    "s1:consideration": _term("consideration", {
+        "right_interest_profit_or_benefit_accrues_to_one_party": "A right, interest, profit or benefit accrues to one party",
+        "forbearance_detriment_loss_or_responsibility_by_other_party": "The other party gives, suffers or undertakes forbearance, detriment, loss or responsibility",
+    }, any_("right_interest_profit_or_benefit_accrues_to_one_party", "forbearance_detriment_loss_or_responsibility_by_other_party"),
+        "These are composite assertions reflecting alternative branches, not an independent test of lawful or sufficient consideration. Read alongside the separate definition of consideration for a promise and section 19."),
+    "s1:consideration_for_a_promise": _term("consideration for a promise", {
+        "at_promisors_desire": "The act, abstinence or promise is at the promisor's desire",
+        "actor_is_promisee_or_other_person": "The actor is the promisee or another person",
+        "actor_does_something": "The actor does something",
+        "actor_abstains_from_doing_something": "The actor abstains from doing something",
+        "actor_promises_to_do_something": "The actor promises to do something",
+        "actor_promises_to_abstain_from_doing_something": "The actor promises to abstain from doing something",
+    }, all_("at_promisors_desire", "actor_is_promisee_or_other_person", any_("actor_does_something", "actor_abstains_from_doing_something", "actor_promises_to_do_something", "actor_promises_to_abstain_from_doing_something")),
+        "Do not assume this establishes sufficiency or legality of consideration, contractual validity or timing."),
+    "s1:contingent_contract": _term("contingent contract", {
+        "contract_to_do_or_not_do_something": "There is a contract to do or not do something",
+        "event_collateral_to_contract": "The event is collateral to the contract",
+        "contract_conditioned_on_event_happening_or_not_happening": "The contract is conditioned on that event happening or not happening",
+    }, all_("contract_to_do_or_not_do_something", "event_collateral_to_contract", "contract_conditioned_on_event_happening_or_not_happening"),
+        "This does not decide enforceability or whether the event happened; see Part IV and verify the event's relationship to the contract."),
+    "s1:contract": _term("contract", {
+        "agreement_exists": "An agreement exists",
+        "agreement_enforceable_by_law": "The agreement is enforceable by law",
+    }, all_("agreement_exists", "agreement_enforceable_by_law"),
+        "Enforceability is itself a legal assertion, not inferred. Section 9 and other law require separate assessment."),
+    "s1:mercantile_agent": _term("mercantile agent", {
+        "authority_in_ordinary_course_of_business": "The authority is held in the ordinary course of the person's business",
+        "authority_to_sell_goods": "The person has authority to sell goods",
+        "authority_to_consign_goods_for_sale": "The person has authority to consign goods for sale",
+        "authority_to_buy_goods": "The person has authority to buy goods",
+        "authority_to_raise_money_on_security_of_goods": "The person has authority to raise money on the security of goods",
+    }, all_("authority_in_ordinary_course_of_business", any_("authority_to_sell_goods", "authority_to_consign_goods_for_sale", "authority_to_buy_goods", "authority_to_raise_money_on_security_of_goods")),
+        "The nature of authority and its ordinary-course character are not inferred. Section 114 and other law have separate conditions."),
+    "s1:offer": _term("offer", {
+        "willingness_to_do_or_abstain": "A person is willing to do or abstain from doing something",
+        "willingness_signified_to_another": "That willingness was signified to another person",
+        "view_to_obtaining_assent": "It was signified with a view to obtaining that person's assent to the act or abstinence",
+    }, all_("willingness_to_do_or_abstain", "willingness_signified_to_another", "view_to_obtaining_assent"),
+        "The checklist does not decide the effect, communication, revocation or acceptance of an offer."),
+    "s1:promise": _term("promise", {
+        "offer_exists": "An offer exists",
+        "offer_accepted": "That offer was accepted",
+    }, all_("offer_exists", "offer_accepted"),
+        "Offer and acceptance are asserted, not derived; their legal effect and Part II must be reviewed separately."),
+    "s1:promisee": _term("promisee", {
+        "person_accepts_offer": "The person accepts an offer",
+    }, "person_accepts_offer", "The identity and legal effect of acceptance require independent review."),
+    "s1:promisor": _term("promisor", {
+        "person_makes_offer": "The person makes an offer",
+    }, "person_makes_offer", "The identity and legal effect of the offer require independent review."),
+    "s1:reciprocal_promises": _term("reciprocal promises", {
+        "promises_form_consideration_or_part_of_consideration_for_each_other": "The promises form consideration or part of the consideration for each other",
+    }, "promises_form_consideration_or_part_of_consideration_for_each_other",
+        "This composite assertion does not establish lawful consideration or the effect of reciprocal promises; see the related provisions."),
+    "s1:void_agreement": _term("void agreement", {
+        "agreement_exists": "An agreement exists",
+        "agreement_not_enforceable_by_law": "The agreement is not enforceable by law",
+    }, all_("agreement_exists", "agreement_not_enforceable_by_law"),
+        "Non-enforceability is asserted rather than inferred. A missing or disputed condition is not proof of enforceability."),
+})
+
+
 def available_definition_checks(version_date="2023-12-31"):
     if version_date != "2023-12-31":
         raise ValueError("definition checks are available only for the 2023 edition")
-    return {key: {**item, "scope": "Act-wide unless the context otherwise requires",
-                  "citation": f"Contracts Act, Cap. 284, s. 1, definition of misrepresentation, para. ({item['clause']}) (2023 revised edition)",
-                  "review_status": "unreviewed_partial_checklist"}
-            for key, item in CHECKS.items()}
+    result = {}
+    for key, original in CHECKS.items():
+        item = deepcopy(original)
+        clause = f", para. ({item['clause']})" if item.get("clause") else ""
+        item.update({"scope": "Act-wide unless the context otherwise requires",
+                     "citation": f"Contracts Act, Cap. 284, s. 1, definition of {item['term']}{clause} (2023 revised edition)",
+                     "review_status": "unreviewed_partial_checklist"})
+        result[key] = item
+    return result
 
 
 def analyze_definition(facts, identifier, version_date="2023-12-31"):

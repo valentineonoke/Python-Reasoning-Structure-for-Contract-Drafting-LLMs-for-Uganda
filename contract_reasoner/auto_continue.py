@@ -46,6 +46,7 @@ def scan_backlog(output):
                   "provision_inventory": entry["provision_inventory"],
                   "formalized_subsections": entry["formalized_subsections"],
                   "definition_checklists": entry.get("definition_checklists", []),
+                  "definition_term_inventory": entry.get("definition_term_inventory", []),
                   "schedule_value": entry.get("schedule_value"),
                   "status": "review_required",
                   "notice": "Unreviewed, incomplete index. Check all provisions, including existing checklists; this packet is not a legal rule or completeness certification."}
