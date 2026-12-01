@@ -305,5 +305,105 @@ class GuaranteeTests(unittest.TestCase):
         self.assertEqual(section79["79(a)"]["status"], "included_in_parent_checklist")
 
 
+class BailmentTests(unittest.TestCase):
+    def indicator(self, section, **facts):
+        result = analyze(facts, section=section)
+        self.assertIn("not determined", result["summary"])
+        self.assertIn("Contracts Act, Cap. 284", result["rule"]["citation"])
+        return result["condition_indicator"]
+
+    def test_definitions_are_part_nine_scoped_and_cited(self):
+        from contract_reasoner.statute import DEFINITIONS_PART_IX_2023
+        expected = {"bailee", "bailment", "bailor", "pledge", "pledgee", "pledgor"}
+        self.assertEqual(set(DEFINITIONS_PART_IX_2023), expected)
+        for term, definition in DEFINITIONS_PART_IX_2023.items():
+            with self.subTest(term=term):
+                self.assertEqual(definition["section"], "87")
+                self.assertIn("Part IX", definition["scope"])
+                self.assertIn("Cap. 284", definition["citation"])
+                self.assertEqual(definition["review_status"], "unreviewed_paraphrase")
+        self.assertIn("purpose", DEFINITIONS_PART_IX_2023["bailment"]["description"])
+        self.assertEqual(set(section_index()[86]["definition_terms"]), expected)
+        self.assertEqual(section_index()[86]["coverage"], "definitions_paraphrased_only")
+        self.assertEqual(analyze({}, section="91")["definitions"]["bailee"]["section"], "87")
+        self.assertNotIn("bailee", analyze({}, version_date="2010-05-28")["definitions"])
+
+    def test_disclosure_fault_and_hire_distinction(self):
+        facts = {"fault_in_bailed_goods": True, "bailor_aware_of_fault": True,
+                 "fault_materially_interferes_with_use": False}
+        self.assertEqual(self.indicator("90(1)", **facts), "unknown")
+        self.assertEqual(self.indicator("90(1)", **facts, fault_exposes_bailee_to_extraordinary_risk=True), "asserted_match")
+        self.assertEqual(self.indicator("90(1)", **facts, fault_exposes_bailee_to_extraordinary_risk=False), "not_matched")
+        hire = {"goods_bailed_for_hire": True, "damage_from_fault_in_bailed_goods": True}
+        self.assertEqual(self.indicator("90(3)", **hire), "asserted_match")
+        self.assertIn("whether or not", analyze(hire, section="90(3)")["rule"]["possible_consequence"])
+        self.assertEqual(self.indicator("90(2)", disclosure_required_under_90_1=True,
+                         bailor_did_not_make_required_disclosure=True), "unknown")
+
+    def test_care_defense_requires_absence_of_special_contract(self):
+        facts = {"loss_destruction_or_deterioration_of_bailed_goods": True,
+                 "bailee_took_care_required_by_91": True}
+        self.assertEqual(self.indicator("92", **facts), "unknown")
+        self.assertEqual(self.indicator("92", **facts, no_special_contract=False), "not_matched")
+        self.assertEqual(self.indicator("92", **facts, no_special_contract=True), "asserted_match")
+
+    def test_mixtures_consent_and_separability(self):
+        base = {"bailee_mixed_bailor_goods_with_own_goods": True, "mixture_without_bailor_consent": True}
+        self.assertEqual(self.indicator("95(2)", **base), "unknown")
+        self.assertEqual(self.indicator("95(2)", **base, goods_in_mixture_can_be_separated_or_divided=True), "asserted_match")
+        self.assertEqual(self.indicator("95(2)", **base, goods_in_mixture_can_be_separated_or_divided=False), "not_matched")
+        self.assertEqual(self.indicator("95(4)", **base, cannot_separate_bailed_goods_and_deliver_them_back=True), "asserted_match")
+        self.assertEqual(self.indicator("95(3)", mixture_under_95_2=True), "unknown")
+        self.assertEqual(self.indicator("95(3)", mixture_under_95_2=True, damage_arose_from_mixture=True), "asserted_match")
+
+    def test_termination_alternatives_do_not_imply_gratuitous(self):
+        self.assertEqual(self.indicator("99", bailor_or_bailee_died=True), "unknown")
+        self.assertEqual(self.indicator("99", bailor_or_bailee_died=True, gratuitous_bailment=False), "not_matched")
+        self.assertEqual(self.indicator("99", bailor_or_bailee_died=True, gratuitous_bailment=True), "asserted_match")
+        self.assertEqual(self.indicator("97", goods_bailed_to_bailee=True, bailment_time_expired=False), "unknown")
+        self.assertEqual(self.indicator("97", goods_bailed_to_bailee=True, bailment_time_expired=False, bailment_purpose_expired=True), "asserted_match")
+
+    def test_good_faith_and_contrary_agreement_not_inferred(self):
+        facts = {"bailor_has_no_title_to_goods": True,
+                 "bailee_delivered_goods_back_to_bailor_or_per_directions": True}
+        self.assertEqual(self.indicator("103", **facts), "unknown")
+        self.assertEqual(self.indicator("103", **facts, bailee_acted_in_good_faith=False), "not_matched")
+        self.assertEqual(self.indicator("103", **facts, bailee_acted_in_good_faith=True), "asserted_match")
+        self.assertEqual(self.indicator("102", several_joint_owners_bailed_goods=True), "unknown")
+        self.assertEqual(self.indicator("102", several_joint_owners_bailed_goods=True, no_agreement_to_contrary=False), "not_matched")
+
+    def test_finder_compensation_reward_and_sale_threshold(self):
+        self.assertEqual(self.indicator("105(2)", owner_offered_specific_reward_for_return_of_lost_goods=True), "unknown")
+        self.assertEqual(self.indicator("105(2)", owner_offered_specific_reward_for_return_of_lost_goods=True,
+                         finder_has_not_received_compensation=False), "not_matched")
+        self.assertIn("compensation", analyze({}, section="105(2)")["rule"]["limitations"])
+        base = {"goods_found_are_commonly_subject_of_sale": True,
+                "owner_cannot_be_found_with_reasonable_diligence": False,
+                "owner_refused_lawful_charges_upon_demand": True,
+                "goods_in_danger_of_perishing": False,
+                "goods_in_danger_of_losing_greater_part_of_value": False}
+        self.assertEqual(self.indicator("106", **base), "unknown")
+        self.assertEqual(self.indicator("106", **base, lawful_finder_charges_amount_to_two_thirds_of_value=True), "asserted_match")
+        self.assertEqual(self.indicator("106", **base, lawful_finder_charges_amount_to_two_thirds_of_value=False), "not_matched")
+
+    def test_all_bailment_rules_registered_with_declared_facts(self):
+        from contract_reasoner.bailment import RULES
+        def leaves(condition):
+            if isinstance(condition, str):
+                return {condition}
+            return set().union(*(leaves(child) for child in next(iter(condition.values()))))
+        for section, model in RULES.items():
+            with self.subTest(section=section):
+                self.assertIn(section, available_rules())
+                self.assertEqual(leaves(model["condition"]), set(model["elements"]))
+                self.assertEqual(self.indicator(section), "unknown")
+                self.assertEqual(self.indicator(section, **dict.fromkeys(model["elements"], True)), "asserted_match")
+                self.assertEqual(self.indicator(section, **dict.fromkeys(model["elements"], False)), "not_matched")
+                self.assertIn(section, section_index()[int(section.split("(")[0]) - 1]["formalized_subsections"])
+        for number, provision in [(99, "99(e)"), (106, "106(b)")]:
+            items = {x["provision"]: x for x in section_index()[number - 1]["provision_inventory"]["provisions"]}
+            self.assertEqual(items[provision]["status"], "included_in_parent_checklist")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,5 @@
 """Three-valued statutory element checks; never decides a legal outcome."""
-from .statute import ACT, DEFINITIONS, RULES, ACT_2023, RULE_2023, DEFINITIONS_2023, DEFINITIONS_PART_VIII_2023, ADDITIONAL_RULES_2023
+from .statute import ACT, DEFINITIONS, RULES, ACT_2023, RULE_2023, DEFINITIONS_2023, DEFINITIONS_PART_VIII_2023, DEFINITIONS_PART_IX_2023, ADDITIONAL_RULES_2023
 from .communication import RULES as COMMUNICATION_RULES
 from .formation import RULES as FORMATION_RULES
 from .consent import RULES as CONSENT_RULES
@@ -9,6 +9,7 @@ from .performance import RULES as PERFORMANCE_RULES
 from .reciprocal import RULES as RECIPROCAL_RULES
 from .remedies import RULES as REMEDY_RULES
 from .guarantee import RULES as GUARANTEE_RULES
+from .bailment import RULES as BAILMENT_RULES
 
 
 def evaluate_condition(condition, facts):
@@ -29,7 +30,7 @@ def evaluate_condition(condition, facts):
 def available_rules(version_date="2023-12-31"):
     if version_date == "2023-12-31":
         groups = ({"9(1)": RULE_2023}, ADDITIONAL_RULES_2023, COMMUNICATION_RULES,
-                  FORMATION_RULES, CONSENT_RULES, VALIDITY_RULES, CONTINGENCY_RULES, PERFORMANCE_RULES, RECIPROCAL_RULES, REMEDY_RULES, GUARANTEE_RULES)
+                  FORMATION_RULES, CONSENT_RULES, VALIDITY_RULES, CONTINGENCY_RULES, PERFORMANCE_RULES, RECIPROCAL_RULES, REMEDY_RULES, GUARANTEE_RULES, BAILMENT_RULES)
     elif version_date == "2010-05-28":
         groups = (RULES,)
     else:
@@ -46,7 +47,7 @@ def available_rules(version_date="2023-12-31"):
 
 def analyze(facts, version_date="2023-12-31", section=None):
     if version_date == "2023-12-31":
-        act, definitions = ACT_2023, {**DEFINITIONS_2023, **DEFINITIONS_PART_VIII_2023}
+        act, definitions = ACT_2023, {**DEFINITIONS_2023, **DEFINITIONS_PART_VIII_2023, **DEFINITIONS_PART_IX_2023}
         available = available_rules(version_date)
         section = section or "9(1)"
         if section not in available:

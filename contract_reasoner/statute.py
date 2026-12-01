@@ -95,6 +95,22 @@ for _term in ("contract of guarantee", "contract of indemnity"):
         "The relationship with section 67 and the effect of noncompliance require legal review."
     )
 
+# Definitions here are confined to Part IX, unless the context requires
+# otherwise; these paraphrases do not classify a relationship as bailment.
+DEFINITIONS_PART_IX_2023 = {
+    term: {"section": "87", "citation": "Contracts Act, Cap. 284, s. 87 (2023 revised edition)",
+           "description": description, "scope": "Part IX, unless the context otherwise requires",
+           "review_status": "unreviewed_paraphrase"}
+    for term, description in {
+        "bailee": "A person to whom goods are delivered.",
+        "bailment": "Delivery of goods by one person to another for a purpose on a contract to return or dispose of them according to the deliverer's directions when the purpose is accomplished.",
+        "bailor": "A person who delivers the goods.",
+        "pledge": "Bailment of goods as security for payment of a debt or performance of a promise.",
+        "pledgee": "A person with whom a pledge is deposited.",
+        "pledgor": "A person who gives a pledge to another.",
+    }.items()
+}
+
 ADDITIONAL_RULES_2023 = {
     "17": {
         "section": "17",
