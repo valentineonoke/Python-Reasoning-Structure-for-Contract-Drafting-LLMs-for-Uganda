@@ -48,6 +48,7 @@ def main(argv=None):
     ana.add_argument("--limit", type=int, default=5)
     ana.add_argument("--llm-endpoint", help="HTTPS OpenAI-compatible chat completions endpoint")
     ana.add_argument("--llm-model", help="provider model name")
+    ana.add_argument("--confirm-rights-for-llm", action="store_true", help="confirm permission for AI input of all report materials, including ULII-derived content")
     ana.add_argument("--allow-send-data", action="store_true", help="consent to send report and case data to external endpoint")
     args = parser.parse_args(argv)
     try:
@@ -84,6 +85,8 @@ def main(argv=None):
         else:
             if args.llm_endpoint and not args.allow_send_data:
                 raise ValueError("external LLM requires --allow-send-data; report and case data will be transmitted")
+            if args.llm_endpoint and not args.confirm_rights_for_llm:
+                raise ValueError("external LLM requires --confirm-rights-for-llm; confirm rights for AI input of ULII-derived content")
             if bool(args.llm_endpoint) != bool(args.llm_model):
                 raise ValueError("--llm-endpoint and --llm-model must be supplied together")
             if args.cases and not Path(args.cases).is_file():
@@ -92,6 +95,8 @@ def main(argv=None):
             report["case_search"] = {"query": args.query, "results": retrieve(args.query, cases_for_section(load_cases(args.cases), args.version, report["rule"]["section"]) if args.cases else [], args.limit),
                                      "notice": "Similarity is not precedent, authority, legal correctness, or an outcome prediction. Check decisions and subsequent treatment."}
             if args.llm_endpoint:
+                if any(result["case"].get("ai_input_permission") is not True for result in report["case_search"]["results"]):
+                    raise ValueError("every retrieved case must explicitly permit AI input before it is sent to an LLM")
                 report["llm_narrative_unverified"] = generate(report, args.llm_endpoint, args.llm_model, os.getenv("LLM_API_KEY"))
             print(json.dumps(report, indent=2, ensure_ascii=False))
     except (ValueError, OSError, URLError) as exc:

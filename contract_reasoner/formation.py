@@ -2,6 +2,19 @@
 from .communication import all_, any_, rule
 
 RULES = {
+    "10(1)": rule("10(1)", "General capacity to contract", {
+        "person_at_least_18": "The person is at least eighteen years old",
+        "person_of_sound_mind": "The person is of sound mind at the relevant time",
+        "not_disqualified_by_applicable_law": "The person is not disqualified from contracting by applicable law",
+    }, all_("person_at_least_18", "person_of_sound_mind", "not_disqualified_by_applicable_law"),
+        "The provision describes the general capacity requirements.",
+        "Section 10(2) refers to Article 34(4) and (5) of the Constitution; section 11 addresses sound mind. This checklist does not evaluate those provisions or decide capacity."),
+    "10(2)": rule("10(2)", "Constitutional provision concerning persons aged sixteen or above", {
+        "person_at_least_16": "The person is at least sixteen years old",
+        "capacity_as_provided_under_article_34": "Capacity is provided in the circumstances under Article 34(4) and (5) of the Constitution",
+    }, all_("person_at_least_16", "capacity_as_provided_under_article_34"),
+        "The subsection refers to capacity as provided under the specified constitutional provisions.",
+        "This is not a blanket rule that all persons aged sixteen or seventeen have capacity; the Constitution and its scope require independent review."),
     "9(3)": rule("9(3)", "Writing in the form of a data message", {
         "in_form_of_data_message": "The contract is in the form of a data message",
         "accessible_for_subsequent_reference": "It is accessible in a manner usable for subsequent reference",

@@ -27,6 +27,8 @@ def validate_case(case):
     for key in REQUIRED:
         if key != "sections" and (not isinstance(case[key], str) or not case[key].strip()):
             raise ValueError(f"{key} must be a non-empty string")
+    if "ai_input_permission" in case and not isinstance(case["ai_input_permission"], bool):
+        raise ValueError("ai_input_permission must be a boolean")
     if case["review_status"] != "approved":
         raise ValueError("only human-approved cases can enter the index")
     version = case["statute_version_date"]

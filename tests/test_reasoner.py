@@ -52,7 +52,7 @@ class ReasoningTests(unittest.TestCase):
         self.assertEqual([entry["section"] for entry in index[:-1]], [str(n) for n in range(1, 171)])
         self.assertEqual(index[-1]["section"], "Schedule")
         self.assertEqual(index[8]["formalized_subsections"], ["9(1)", "9(3)", "9(5)", "9(6)"])
-        self.assertTrue(all(entry["coverage"] == "indexed_only" for entry in index if entry["section"] not in tuple(map(str, range(1, 10))) + ("17", "22")))
+        self.assertTrue(all(entry["coverage"] == "indexed_only" for entry in index if entry["section"] not in tuple(map(str, range(1, 11))) + ("17", "22")))
         for section in map(str, range(2, 9)):
             self.assertEqual(index[int(section)-1]["coverage"], "partial_formalization")
 
@@ -128,6 +128,14 @@ class CommunicationTests(unittest.TestCase):
                           "within_reasonable_time_after_communication": True}, section="6(2)")
         self.assertEqual(result["condition_indicator"], "asserted_match")
         self.assertIn("may demand", result["rule"]["possible_consequence"])
+
+    def test_section_ten_age_exception_is_not_automatic_capacity(self):
+        facts = {"person_at_least_16": True}
+        self.assertEqual(analyze(facts, section="10(2)")["condition_indicator"], "unknown")
+        self.assertIn("not a blanket rule", analyze(facts, section="10(2)")["rule"]["limitations"])
+        general = {"person_at_least_18": False, "person_of_sound_mind": True, "not_disqualified_by_applicable_law": True}
+        self.assertEqual(analyze(general, section="10(1)")["condition_indicator"], "not_matched")
+        self.assertIn("not determined", analyze(general, section="10(1)")["summary"])
 
     def test_section_nine_writing_not_a_validity_finding(self):
         result = analyze({"contract_of_guarantee": True, "contract_of_indemnity": None}, section="9(6)")
@@ -222,6 +230,27 @@ class CLITests(unittest.TestCase):
         self.assertEqual(json.loads(example.stdout)["condition_indicator"], "asserted_match")
         missing = run("rules", "--rule", "8(1)")
         self.assertEqual(missing.returncode, 2)
+
+    def test_llm_rights_guard_blocks_network(self):
+        import contextlib
+        import io
+        from contract_reasoner.__main__ import main
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            facts = base / "facts.json"
+            facts.write_text('{"agreement": true}')
+            args = ["analyze", "--facts", str(facts), "--llm-endpoint", "https://example.org/v1/chat/completions",
+                    "--llm-model", "test", "--allow-send-data"]
+            with patch("contract_reasoner.__main__.generate") as mocked, contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(main(args), 2)
+                mocked.assert_not_called()
+            case = dict(sample_case(), ai_input_permission=False)
+            cases = base / "cases.json"
+            cases.write_text(json.dumps([case]))
+            args.extend(["--confirm-rights-for-llm", "--version", "2010-05-28", "--cases", str(cases), "--query", "timber"])
+            with patch("contract_reasoner.__main__.generate") as mocked, contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(main(args), 2)
+                mocked.assert_not_called()
 
     def test_llm_adapter_mock(self):
         class Response:

@@ -2,7 +2,7 @@
 
 An evidence-first Python foundation for exploring a reasoning system based on the Uganda Contracts Act and case law. It separates **definitions**, **statutory elements**, **user-asserted facts**, and **human-reviewed case applications**. An optional external LLM can explain the resulting evidence; it is not needed for the rule engine or search.
 
-> **Research prototype, not legal advice or a complete statement of Uganda law.** Do not use it to make decisions or draft contracts without review by a qualified Ugandan lawyer. The 2023 edition is indexed at section level, but selected provisions in sections 2–9, 17 and 22 have partial issue-spotting checklists, alongside unreviewed paraphrases of the 20 section 1 definition terms. The historical 2010 version contains a section 10(1) checklist and two section 2 definitions. The remaining rules and subsections, exceptions, amendments, case law, court hierarchy and precedential treatment are **not formalized**. A missing element is not an automatic legal conclusion, and even all asserted elements do not establish validity. The historical source must be checked against law applicable at the relevant time.
+> **Research prototype, not legal advice or a complete statement of Uganda law.** Do not use it to make decisions or draft contracts without review by a qualified Ugandan lawyer. The 2023 edition is indexed at section level, but selected provisions in sections 2–10, 17 and 22 have partial issue-spotting checklists, alongside unreviewed paraphrases of the 20 section 1 definition terms. The historical 2010 version contains a section 10(1) checklist and two section 2 definitions. The remaining rules and subsections, exceptions, amendments, case law, court hierarchy and precedential treatment are **not formalized**. A missing element is not an automatic legal conclusion, and even all asserted elements do not establish validity. The historical source must be checked against law applicable at the relevant time.
 
 ## Run
 
@@ -26,7 +26,7 @@ Facts are JSON booleans (`true`/`false`) or `null` (unknown). Omitted elements a
 
 ## Add case-law applications
 
-No real cases are included or invented. Obtain the full judgment from a reliable source with permission, verify the citation, court, dates, applicable statutory version, facts, holding, pinpoint citations and subsequent treatment, then have a qualified reviewer check each record. Start with `examples/case-template.json`: replace every placeholder and change `review_status` from `draft` to `approved` **only after human review**. A status string is a workflow gate, not proof the review occurred. Use one record per decision. For the 2023 version, `sections` may contain section numbers 1–170, the Schedule, or a section/subsection such as `9(1)` or `3(2)(a)`. The importer checks only the parent section and syntax, not whether a subsection exists or the case actually applies it. The historical version currently supports only `10(1)`. Enter the statute version applicable to the judgment's application, not just its decision date; have a lawyer verify every linkage. No judgment is automatically scraped or ingested.
+No real cases are included or invented. Obtain the full judgment from a reliable source with permission, verify the citation, court, dates, applicable statutory version, facts, holding, pinpoint citations and subsequent treatment, then have a qualified reviewer check each record. Start with `examples/case-template.json`: replace every placeholder and change `review_status` from `draft` to `approved` **only after human review**. A status string is a workflow gate, not proof the review occurred. Use one record per decision. For the 2023 version, `sections` may contain section numbers 1–170, the Schedule, or a section/subsection such as `9(1)` or `3(2)(a)`. The importer checks only the parent section and syntax, not whether a subsection exists or the case actually applies it. The historical version currently supports only `10(1)`. Enter the statute version applicable to the judgment's application, not just its decision date; have a lawyer verify every linkage. No judgment is automatically scraped or approved. The optional local PDF pipeline below produces separate drafts only.
 
 ```sh
 # Once the template is completed and reviewed:
@@ -48,6 +48,30 @@ Import validates the entire batch, rejects duplicate IDs and unapproved entries,
 
 **What learns:** every search rebuilds a TF-IDF index from approved case facts and holdings. Adding reviewed cases changes the corpus statistics and retrieval rankings without code changes. This is adaptive retrieval, **not autonomous legal learning, model training, fine-tuning, or automatic validation**; it does not update statutory rules, assign binding authority, or determine outcomes. Lexical matches can miss relevant decisions or rank irrelevant ones highly. Review cases individually, including contrary and later authorities, court hierarchy, factual distinctions and current treatment. The corpus may be incomplete, biased or out of date.
 
+## Local case PDF queue (optional)
+
+ULII's [terms](https://ulii.org/en/terms-of-use/) prohibit scraping and bulk downloading; its [robots file](https://ulii.org/robots.txt) restricts judgment crawling and signals `ai-input=no` and `ai-train=no` for general access. Obtain permission and an authorised source or bulk-access arrangement before processing materials. **This pipeline never crawls, searches or downloads ULII.** Local keyword search operates only on PDFs you have already supplied and are authorised to process. The manifest's `rights_confirmed` and `rights_note` are your assertions, not proof of rights. Do not use the resulting text as model input or for training without the required separate rights. Check licensing, privacy, and collection-specific conditions; public access alone is not permission for every use.
+
+For targeted discovery, use permitted/manual searches and record the result's **actual** judgment-page and PDF links. The judgment page's Download link must be inspected: [Attorney General v Alpha Gama, 2024 UGSC 44](https://ulii.org/en/akn/ug/judgment/ugsc/2024/44/eng@2024-11-28) displayed a PDF link ending in [`/source`](https://ulii.org/en/akn/ug/judgment/ugsc/2024/44/eng@2024-11-28/source); [National Council for Higher Education v Anifa Kawooya Bangirana, 2015 UGSC 9](https://ulii.org/en/akn/ug/judgment/ugsc/2015/9/eng@2015-05-12) displayed a DOCX at `/source` and a PDF at [`/source.pdf`](https://ulii.org/en/akn/ug/judgment/ugsc/2015/9/eng@2015-05-12/source.pdf). These are examples, **not** a URL-generation rule or a guarantee that URLs never change. The local manifest preserves the supplied HTTPS URLs exactly and rejects expiring query-string links; it does not check their availability, identity or permanence.
+
+Install the optional Python extractor; OCR of scanned or low-text pages additionally requires system `pdftoppm` (Poppler), `tesseract`, and its English language data. Only run on trusted files and protect personal information. The workers limit PDFs to 100 MB, inspect at most 200 pages and cap extracted characters per page; oversized or incomplete records require manual handling. OCR can introduce errors and may miss text.
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-case-pipeline.txt
+mkdir -p data/case-pdfs data/case-drafts
+# Replace example placeholders, record permissions, and place authorised local PDFs in data/case-pdfs.
+# Do not set rights_confirmed to true unless processing is authorised.
+.venv/bin/python -m contract_reasoner.case_pipeline run \
+  --manifest data/case-manifest.json --root data/case-pdfs --output data/case-drafts --workers 2
+# Search only the extracted local drafts:
+.venv/bin/python -m contract_reasoner.case_pipeline search --output data/case-drafts --query 'free consent'
+```
+
+`examples/case-pipeline-manifest.json` is a **disabled template**, not an instruction to download or a verified legal interpretation. It records the source and PDF URLs separately; `pdf_path` must be a relative path inside the chosen PDF root. For a continuous local worker, add `--watch --poll 60`: up to four local jobs execute concurrently, unchanged files are skipped, and no web requests are made. Stop with Ctrl-C; use a supervised persistent host if operation must survive session restarts. Do not run multiple writers against the same output directory. Missing OCR tools, unreadable pages, and truncated files remain `partial_manual_review`; after fixing OCR tools, use a one-shot `--retry-partial`. A crash or missing file is reported per job and retried on a later pass. Data under `data/` is ignored by Git, not encrypted.
+
+Each result retains the user-supplied metadata and URLs, a SHA-256 digest, per-page text and extraction method, and `review_status: draft`. A user-labelled Supreme Court record is marked **candidate interpretation**, not an automatically identified holding or established precedent. Human review must verify court, citations, applicability, actual ratio, statute edition, pinpoints and later treatment. Drafts are not automatically imported into the approved corpus or sent to an LLM. A reviewer must create a separate approved case record only if use and licensing are permitted.
+
 ## Optional LLM narrative
 
 Supply your own OpenAI-compatible HTTPS chat-completions endpoint and model; none is bundled, and no provider credentials are stored in the repository. The endpoint receives the report, user query and case records. Obtain consent and remove sensitive data before sending. The runtime must be able to reach the endpoint; network access may be restricted in some environments.
@@ -57,8 +81,10 @@ export LLM_API_KEY='your-provider-key' # if required by your provider
 python3 -m contract_reasoner analyze --facts examples/facts.json \
   --cases data/cases.json --query 'agreement consent' \
   --llm-endpoint https://YOUR-PROVIDER/v1/chat/completions \
-  --llm-model YOUR-MODEL --allow-send-data
+  --llm-model YOUR-MODEL --allow-send-data --confirm-rights-for-llm
 ```
+
+The report contains ULII-derived statute descriptions. ULII's published robots signals include `ai-input=no` and `ai-train=no` for general access. Do not pass these materials to an LLM or use them for training without appropriate permission. The additional `--confirm-rights-for-llm` flag is your explicit assertion that you have permission for all report materials; it does not establish that permission. Each retrieved case must also have `ai_input_permission: true`, verified by the reviewer. The local PDF pipeline never sends content to a model.
 
 The generated narrative is labeled unverified and can hallucinate or follow malicious text despite the prompt; independently check every statement and citation. No automatic feedback from an LLM is imported into the corpus. Do not use this prototype to send client data to a provider without appropriate authorization and safeguards.
 

@@ -188,8 +188,9 @@ def section_index():
     result = []
     for number, topic in enumerate(TOPICS, 1):
         related = [rule_id for rule_id in COMMUNICATION_RULES if rule_id == str(number) or rule_id.startswith(str(number) + "(")]
+        related.extend(rule_id for rule_id in FORMATION_RULES if rule_id.startswith(str(number) + "("))
         if number == 9:
-            related.extend(["9(1)", *FORMATION_RULES])
+            related.insert(0, "9(1)")
         elif number in (17, 22):
             related.append(str(number))
         result.append({"section": str(number), "topic": topic, "version_date": "2023-12-31",
