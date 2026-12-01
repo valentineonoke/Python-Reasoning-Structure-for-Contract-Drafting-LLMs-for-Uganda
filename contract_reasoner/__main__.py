@@ -9,7 +9,7 @@ from .cases import import_cases, load_cases, retrieve, cases_for_section
 from .coverage import section_index
 from .llm import generate
 from .reasoning import analyze, available_rules
-from .statute import ACT, ACT_2023, DEFINITIONS, DEFINITIONS_2023, DEFINITIONS_PART_VIII_2023, DEFINITIONS_PART_IX_2023
+from .statute import ACT, ACT_2023, DEFINITIONS, DEFINITIONS_2023, DEFINITIONS_PART_VIII_2023, DEFINITIONS_PART_IX_2023, DEFINITIONS_PART_X_2023
 
 
 def read_json(path):
@@ -62,12 +62,12 @@ def main(argv=None):
                     raise ValueError("section not found in 2023 inventory")
             print(json.dumps({"notice": "Unreviewed, partial section and provision inventories; indexed-only items are not executable. Partial formalization does not imply full section coverage.", "sections": entries}, indent=2))
         elif args.command == "definitions":
-            terms = {**DEFINITIONS_2023, **DEFINITIONS_PART_VIII_2023, **DEFINITIONS_PART_IX_2023} if args.version == "2023-12-31" else DEFINITIONS
+            terms = {**DEFINITIONS_2023, **DEFINITIONS_PART_VIII_2023, **DEFINITIONS_PART_IX_2023, **DEFINITIONS_PART_X_2023} if args.version == "2023-12-31" else DEFINITIONS
             if args.term:
                 if args.term not in terms:
                     raise ValueError("definition not found for this version")
                 terms = {args.term: terms[args.term]}
-            notice = ("Paraphrases only; section 67 definitions apply to Part VIII and section 87 definitions to Part IX, unless context otherwise requires. Check section 9(6) for writing; consult and verify the applicable Act."
+            notice = ("Paraphrases only; section 67 definitions apply to Part VIII and section 87 definitions to Part IX and section 117 definitions to Part X, unless context otherwise requires. Check section 9(6) for writing; consult and verify the applicable Act."
                       if args.version == "2023-12-31" else
                       "Historical section 2 paraphrases only; verify their contextual application and the law applicable at the relevant time.")
             print(json.dumps({"version": args.version, "act": ACT_2023 if args.version == "2023-12-31" else ACT, "notice": notice, "definitions": terms}, indent=2, ensure_ascii=False))

@@ -111,6 +111,19 @@ DEFINITIONS_PART_IX_2023 = {
     }.items()
 }
 
+# Section 117 applies within Part X unless the context otherwise requires.
+# These labels do not independently establish that any agency relationship exists.
+DEFINITIONS_PART_X_2023 = {
+    term: {"section": "117", "citation": "Contracts Act, Cap. 284, s. 117 (2023 revised edition)",
+           "description": description, "scope": "Part X, unless the context otherwise requires",
+           "review_status": "unreviewed_paraphrase"}
+    for term, description in {
+        "agent": "A person employed by a principal to act for the principal or represent the principal in dealing with a third person.",
+        "principal": "A person who employs an agent to do an act for that person or to represent that person in dealing with a third person.",
+        "sub-agent": "A person employed by and acting under the control of an agent in the agency business.",
+    }.items()
+}
+
 ADDITIONAL_RULES_2023 = {
     "17": {
         "section": "17",
