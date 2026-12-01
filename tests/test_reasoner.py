@@ -52,7 +52,7 @@ class ReasoningTests(unittest.TestCase):
         self.assertEqual([entry["section"] for entry in index[:-1]], [str(n) for n in range(1, 171)])
         self.assertEqual(index[-1]["section"], "Schedule")
         self.assertEqual(index[8]["formalized_subsections"], ["9(1)", "9(3)", "9(5)", "9(6)"])
-        self.assertTrue(all(entry["coverage"] == "indexed_only" for entry in index if entry["section"] not in tuple(map(str, range(1, 144)))))
+        self.assertTrue(all(entry["coverage"] == "indexed_only" for entry in index if entry["section"] not in tuple(map(str, range(1, 171)))))
         for section in map(str, range(2, 9)):
             self.assertEqual(index[int(section)-1]["coverage"], "partial_formalization")
 
@@ -62,8 +62,7 @@ class ReasoningTests(unittest.TestCase):
         self.assertEqual(result["rule"]["section"], "22")
         result = analyze({"contract_entered_due_to_mistake_about_ugandan_law": True}, section="17")
         self.assertIn("not independently verified", result["summary"])
-        with self.assertRaises(ValueError):
-            analyze({}, section="170")
+        self.assertEqual(analyze({}, section="170")["condition_indicator"], "unknown")
         with self.assertRaises(ValueError):
             analyze({}, "2010-05-28", "17")
 

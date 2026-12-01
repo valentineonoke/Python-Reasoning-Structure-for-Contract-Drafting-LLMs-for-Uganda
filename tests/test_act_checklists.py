@@ -24,13 +24,13 @@ class CitationAndInventoryTests(unittest.TestCase):
         self.assertEqual(by_id["9(3)(a)"]["checklist"], "9(3)")
         self.assertEqual(sections[113]["provision_inventory"]["status"], "unreviewed_partial_inventory")
         late = {x["provision"]: x for x in sections[161]["provision_inventory"]["provisions"]}
-        self.assertEqual(late["162(2)(b)"]["status"], "indexed_only")
+        self.assertEqual(late["162(2)(b)"]["status"], "included_in_parent_checklist")
         self.assertEqual(sections[-1]["provision_inventory"]["provisions"][0]["provision"], "Schedule")
         self.assertTrue(all(entry["provision_inventory"]["status"] == "unreviewed_partial_inventory" for entry in sections))
         for number, provision in [(161, "161(c)"), (169, "169(2)")]:
             with self.subTest(number=number):
                 items = {item["provision"]: item for item in sections[number - 1]["provision_inventory"]["provisions"]}
-                self.assertEqual(items[provision]["status"], "indexed_only")
+                self.assertEqual(items[provision]["status"], "checklist")
         section63 = {x["provision"]: x for x in sections[62]["provision_inventory"]["provisions"]}
         self.assertEqual(section63["63(2)(f)"]["status"], "indexed_only")
         self.assertEqual(section63["63(2)(a)"]["status"], "included_in_parent_checklist")
@@ -608,6 +608,106 @@ class AgencyTests(unittest.TestCase):
         for number, provision in [(121, "121(3)"), (125, "125(4)")]:
             items = {x["provision"]: x for x in section_index()[number - 1]["provision_inventory"]["provisions"]}
             self.assertEqual(items[provision]["status"], "checklist")
+
+
+class AgencyDutiesTests(unittest.TestCase):
+    def indicator(self, section, **facts):
+        report = analyze(facts, section=section)
+        self.assertIn("not determined", report["summary"])
+        self.assertIn("Contracts Act, Cap. 284", report["rule"]["citation"])
+        return report["condition_indicator"]
+
+    def test_144_directions_or_custom_and_loss_or_profit(self):
+        base = {"agent_acted_contrary_to_144_1": True, "loss_suffered": False}
+        self.assertEqual(self.indicator("144(2)", **base), "unknown")
+        self.assertEqual(self.indicator("144(2)", **base, profit_accrued=True), "asserted_match")
+        self.assertEqual(self.indicator("144(2)", **base, profit_accrued=False), "not_matched")
+        rule = analyze({}, section="144(1)")["rule"]
+        self.assertIn("if there are no directions", rule["possible_consequence"])
+
+    def test_148_consent_disclosure_and_alternative_extra_element(self):
+        base = {"agent_dealt_on_own_account_in_agency_business": True,
+                "agent_did_not_obtain_principal_consent": True}
+        self.assertEqual(self.indicator("148", **base, agent_dishonestly_concealed_material_fact=True), "unknown")
+        base["agent_did_not_acquaint_principal_with_all_known_material_circumstances"] = True
+        self.assertEqual(self.indicator("148", **base, agent_dealing_unfavourable_to_principal=True), "asserted_match")
+        self.assertEqual(self.indicator("148", **base, agent_dealing_unfavourable_to_principal=False,
+                         agent_dishonestly_concealed_material_fact=False), "not_matched")
+
+    def test_retention_and_indemnity_require_exceptions_and_good_faith(self):
+        self.assertEqual(self.indicator("152", agent_act_not_completed=True), "unknown")
+        self.assertEqual(self.indicator("152", agent_act_not_completed=True, no_special_contract=False), "not_matched")
+        self.assertEqual(self.indicator("152", agent_act_not_completed=True, no_special_contract=True), "asserted_match")
+        self.assertEqual(self.indicator("155(2)", principal_employed_agent_to_do_act=True), "unknown")
+        self.assertEqual(self.indicator("155(2)", principal_employed_agent_to_do_act=True, agent_did_act_in_good_faith=False), "not_matched")
+        self.assertEqual(self.indicator("155(2)", principal_employed_agent_to_do_act=True, agent_did_act_in_good_faith=True), "asserted_match")
+        self.assertIn("criminal", analyze({}, section="156")["rule"]["possible_consequence"] if "criminal" in analyze({}, section="156")["rule"]["possible_consequence"] else analyze({}, section="156")["rule"]["elements"]["principal_employed_agent_to_do_criminal_act"])
+
+    def test_159_separability_and_source_parties(self):
+        base = {"agent_did_more_than_authorised": True}
+        self.assertEqual(self.indicator("159(1)", **base), "unknown")
+        self.assertEqual(self.indicator("159(1)", **base, authorised_part_can_be_separated_from_unauthorised_part=True), "asserted_match")
+        self.assertEqual(self.indicator("159(2)", **base, unauthorised_part_cannot_be_separated_from_authorised_part=True), "asserted_match")
+        self.assertIn("between agent and principal", analyze({}, section="159(1)")["rule"]["possible_consequence"])
+        self.assertIn("third-party", analyze({}, section="159(1)")["rule"]["limitations"])
+
+    def test_161_exception_is_not_assumed_absent(self):
+        base = {"agent_entered_contract_on_behalf_of_principal": True, "no_contract_to_contrary": True}
+        self.assertEqual(self.indicator("161", **base), "unknown")
+        self.assertEqual(self.indicator("161", **base, no_statutory_exception_under_161_a_b_or_c=False), "not_matched")
+        self.assertEqual(self.indicator("161", **base, no_statutory_exception_under_161_a_b_or_c=True), "asserted_match")
+        self.assertEqual(self.indicator("161(c)", agent_entered_contract_on_behalf_of_principal=True,
+                         principal_name_disclosed=True), "unknown")
+        self.assertEqual(self.indicator("161(c)", agent_entered_contract_on_behalf_of_principal=True,
+                         principal_name_disclosed=True, principal_cannot_be_sued=True), "asserted_match")
+
+    def test_162_vs_163_knowledge_wording_and_disclosure_alternatives(self):
+        self.assertEqual(self.indicator("162(1)", agent_entered_contract_with_person=True,
+                         person_does_not_know_other_is_agent=True), "asserted_match")
+        self.assertEqual(self.indicator("163", person_contracts_with_other_who_is_agent=True,
+                         person_lacked_knowledge_other_is_agent=True, principal_requires_contract_performance=True), "unknown")
+        base = {"principal_disclosed_self_before_contract_completed": True,
+                "other_party_can_show_would_not_contract_if_principal_identity_known": False}
+        self.assertEqual(self.indicator("162(2)", **base), "unknown")
+        self.assertEqual(self.indicator("162(2)", **base, other_party_can_show_would_not_contract_if_agency_known=True), "asserted_match")
+        self.assertEqual(self.indicator("162(2)", **base, other_party_can_show_would_not_contract_if_agency_known=False), "not_matched")
+
+    def test_fraud_and_induced_belief_do_not_assume_ratification(self):
+        facts = {"person_fraudulently_represented_authorised_agency": True,
+                 "representation_induced_third_person_to_deal_as_agent": True,
+                 "third_person_incurred_loss_or_damage": True}
+        self.assertEqual(self.indicator("166", **facts), "unknown")
+        self.assertEqual(self.indicator("166", **facts, alleged_principal_did_not_ratify_acts=False), "not_matched")
+        self.assertEqual(self.indicator("166", **facts, alleged_principal_did_not_ratify_acts=True), "asserted_match")
+        self.assertEqual(self.indicator("168", agent_without_authority_acted_or_incurred_obligation_to_third_person_for_principal=True), "unknown")
+
+    def test_169_source_wording_and_170_require_cabinet_approval(self):
+        result = analyze({}, section="169(2)")
+        self.assertIn("authority of a principal", result["rule"]["limitations"])
+        facts = {"minister_proposes_schedule_amendment": True, "amendment_by_statutory_instrument": True}
+        self.assertEqual(self.indicator("170", **facts), "unknown")
+        self.assertEqual(self.indicator("170", **facts, cabinet_approval_given=False), "not_matched")
+        self.assertEqual(self.indicator("170", **facts, cabinet_approval_given=True), "asserted_match")
+        self.assertIn("not establish", analyze(facts, section="170")["rule"]["limitations"])
+
+    def test_all_later_agency_rules_registered_cited_and_inventory_partial(self):
+        from contract_reasoner.agency_duties import RULES
+        def leaves(condition):
+            if isinstance(condition, str):
+                return {condition}
+            return set().union(*(leaves(child) for child in next(iter(condition.values()))))
+        for section, model in RULES.items():
+            with self.subTest(section=section):
+                self.assertIn(section, available_rules())
+                self.assertEqual(leaves(model["condition"]), set(model["elements"]))
+                self.assertEqual(self.indicator(section), "unknown")
+                self.assertEqual(self.indicator(section, **dict.fromkeys(model["elements"], True)), "asserted_match")
+                self.assertEqual(self.indicator(section, **dict.fromkeys(model["elements"], False)), "not_matched")
+                self.assertIn(section, section_index()[int(section.split("(")[0]) - 1]["formalized_subsections"])
+        items = {x["provision"]: x for x in section_index()[161]["provision_inventory"]["provisions"]}
+        self.assertEqual(items["162(2)(a)"]["status"], "included_in_parent_checklist")
+        self.assertEqual(section_index()[169]["coverage"], "partial_formalization")
+        self.assertEqual(section_index()[-1]["coverage"], "indexed_only")
 
 
 if __name__ == "__main__":
