@@ -59,7 +59,7 @@ DEFINITIONS_2023 = {
         "documents of title to goods": "Includes specified shipping and warehouse documents and other documents used as proof of possession or control of goods, or authorising or purporting to authorise their holder to transfer or receive the goods; consult the full definition.",
         "mercantile agent": "A person with ordinary-course business authority to sell goods, consign goods for sale, buy goods, or raise money on their security.",
         "Minister": "The Minister responsible for justice.",
-        "misrepresentation": "Includes a positive assertion unwarranted by the maker's information, or an untrue assertion believed true; a non-deceptive breach of duty gaining an advantage by prejudicially misleading another; or innocently causing a party to mistake the substance of the agreement's subject. Consult the full definition.",
+        "misrepresentation": "Includes a positive assertion unwarranted by the maker's information, or an untrue assertion believed true; a non-deceptive breach of duty gaining an advantage by prejudicially misleading another; or causing a party to mistake the substance of the agreement's subject, however innocently. Consult the full definition.",
         "offer": "Willingness to do or abstain from doing something, signified to another with a view to obtaining that person's assent.",
         "promise": "An accepted offer.",
         "promisee": "The person who accepts an offer.",

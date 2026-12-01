@@ -45,6 +45,7 @@ def scan_backlog(output):
                   "source": entry["source"], "coverage": entry["coverage"],
                   "provision_inventory": entry["provision_inventory"],
                   "formalized_subsections": entry["formalized_subsections"],
+                  "definition_checklists": entry.get("definition_checklists", []),
                   "schedule_value": entry.get("schedule_value"),
                   "status": "review_required",
                   "notice": "Unreviewed, incomplete index. Check all provisions, including existing checklists; this packet is not a legal rule or completeness certification."}
@@ -58,8 +59,8 @@ def scan_backlog(output):
                       "indexed_only_provisions": [item["provision"] for item in entry["provision_inventory"]["provisions"]
                                                   if item["status"] == "indexed_only"]})
     # Entirely indexed-only sections come first, followed by definitions-only
-    # and partial sections. Existing checklists still require expert review.
-    priority = {"indexed_only": 0, "definitions_paraphrased_only": 1, "value_paraphrased_only": 1, "partial_formalization": 2}
+    # and partial sections. All definition and rule checklists require expert review.
+    priority = {"indexed_only": 0, "definitions_paraphrased_only": 1, "definitions_partially_formalized": 1, "value_paraphrased_only": 1, "partial_formalization": 2}
     queue.sort(key=lambda item: (priority.get(item["coverage"], 3),
                                  int(item["section"]) if item["section"].isdigit() else 999))
     atomic_json(Path(output) / "queue.json", {"schema": "cap284-review-queue-v1", "items": queue,
