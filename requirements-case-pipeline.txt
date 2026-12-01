@@ -1,0 +1,3 @@
+# Local text extraction. OCR of scanned pages additionally needs system
+# pdftoppm (Poppler) and tesseract with the English language pack.
+pypdf>=4,<7

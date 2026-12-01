@@ -1,0 +1,13 @@
+[
+  {
+    "id": "example-section-144-1",
+    "enabled": false,
+    "provision": "144(1)",
+    "version_date": "2023-12-31",
+    "text_path": "example-144-1.txt",
+    "source_url": "https://example.org/replace-with-authorised-source",
+    "rights_confirmed": false,
+    "ai_input_permitted": false,
+    "rights_note": "Replace this template after obtaining permission for local processing and AI input."
+  }
+]

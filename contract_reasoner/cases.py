@@ -27,6 +27,8 @@ def validate_case(case):
     for key in REQUIRED:
         if key != "sections" and (not isinstance(case[key], str) or not case[key].strip()):
             raise ValueError(f"{key} must be a non-empty string")
+    if "ai_input_permission" in case and not isinstance(case["ai_input_permission"], bool):
+        raise ValueError("ai_input_permission must be a boolean")
     if case["review_status"] != "approved":
         raise ValueError("only human-approved cases can enter the index")
     version = case["statute_version_date"]
@@ -44,7 +46,7 @@ def validate_case(case):
         else:
             # Syntax and parent-section existence only; subsection existence
             # and the judicial linkage must be independently reviewed.
-            match = re.fullmatch(r"([1-9][0-9]{0,2})(?:\([1-9][0-9]*\))?", section)
+            match = re.fullmatch(r"([1-9][0-9]{0,2})(?:\((?:[1-9][0-9]*|[a-z]+)\))*", section)
             if section != "Schedule" and (not match or int(match.group(1)) > len(TOPICS)):
                 raise ValueError("invalid 2023 section ID")
     for key in ("decision_date", "statute_version_date"):
