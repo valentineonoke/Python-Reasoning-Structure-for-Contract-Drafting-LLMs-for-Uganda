@@ -2,6 +2,9 @@
 from .statute import ACT, DEFINITIONS, RULES, ACT_2023, RULE_2023, DEFINITIONS_2023, ADDITIONAL_RULES_2023
 from .communication import RULES as COMMUNICATION_RULES
 from .formation import RULES as FORMATION_RULES
+from .consent import RULES as CONSENT_RULES
+from .validity import RULES as VALIDITY_RULES
+from .contingencies import RULES as CONTINGENCY_RULES
 
 
 def evaluate_condition(condition, facts):
@@ -21,10 +24,20 @@ def evaluate_condition(condition, facts):
 
 def available_rules(version_date="2023-12-31"):
     if version_date == "2023-12-31":
-        return {"9(1)": RULE_2023, **ADDITIONAL_RULES_2023, **COMMUNICATION_RULES, **FORMATION_RULES}
-    if version_date == "2010-05-28":
-        return RULES
-    raise ValueError("unsupported statute version")
+        groups = ({"9(1)": RULE_2023}, ADDITIONAL_RULES_2023, COMMUNICATION_RULES,
+                  FORMATION_RULES, CONSENT_RULES, VALIDITY_RULES, CONTINGENCY_RULES)
+    elif version_date == "2010-05-28":
+        groups = (RULES,)
+    else:
+        raise ValueError("unsupported statute version")
+    merged = {}
+    for group in groups:
+        for section, value in group.items():
+            if section in merged:
+                raise ValueError("duplicate modeled provision: " + section)
+            suffix = "2023 revised edition" if version_date == "2023-12-31" else "2010 version; historical numbering"
+            merged[section] = {**value, "citation": f"Contracts Act, Cap. 284, s. {section} ({suffix})"}
+    return merged
 
 
 def analyze(facts, version_date="2023-12-31", section=None):
@@ -38,7 +51,7 @@ def analyze(facts, version_date="2023-12-31", section=None):
     elif version_date == "2010-05-28":
         if section not in (None, "10(1)"):
             raise ValueError("no executable checklist for that section in this version")
-        act, rule, definitions = ACT, RULES["10(1)"], DEFINITIONS
+        act, rule, definitions = ACT, available_rules(version_date)["10(1)"], DEFINITIONS
     else:
         raise ValueError("unsupported statute version")
     if not isinstance(facts, dict):

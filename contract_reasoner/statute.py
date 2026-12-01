@@ -4,15 +4,16 @@ The descriptions are paraphrases, not a replacement for the legislative text.
 """
 
 ACT = {
-    "title": "Uganda Contracts Act, 2010 (Act 7 of 2010)",
+    "title": "Contracts Act, Cap. 284 (historical Act 7 of 2010 numbering)",
+    "citation": "Contracts Act, Cap. 284 (2010 version; historical section numbering)",
     "version_date": "2010-05-28",
     "source": "https://ulii.org/akn/ug/act/2010/7/eng@2010-05-28/source",
     "version_warning": "Historical text, published 2010 and commenced 15 September 2011; check amendments and the law applicable at the relevant date.",
 }
 
 DEFINITIONS = {
-    "acceptance": {"section": "2", "description": "Assent to an offer by the person to whom the offer is made."},
-    "agreement": {"section": "2", "description": "A promise or set of promises forming consideration for each other."},
+    "acceptance": {"section": "2", "citation": "Contracts Act, Cap. 284, s. 2 (2010 version; historical numbering)", "description": "Assent to an offer by the person to whom the offer is made."},
+    "agreement": {"section": "2", "citation": "Contracts Act, Cap. 284, s. 2 (2010 version; historical numbering)", "description": "A promise or set of promises forming consideration for each other."},
 }
 
 RULES = {
@@ -34,7 +35,8 @@ RULES = {
 # The 2023 revision renumbered provisions. Keep the historical model and
 # revised model separately identified; do not silently translate case links.
 ACT_2023 = {
-    "title": "Uganda Contracts Act (Chapter 284), revised consolidation",
+    "title": "Contracts Act, Cap. 284 (2023 revised consolidation)",
+    "citation": "Contracts Act, Cap. 284",
     "version_date": "2023-12-31",
     "source": "https://ulii.org/akn/ug/act/2010/7/eng@2023-12-31",
     "version_warning": "Source as at 31 December 2023; check later changes and law applicable at the relevant date.",
@@ -43,7 +45,7 @@ RULE_2023 = {**RULES["10(1)"], "section": "9(1)"}
 # Concise paraphrases are a navigation aid, not substitutes for the full
 # definitions. Section 1 applies unless the context otherwise requires.
 DEFINITIONS_2023 = {
-    term: {"section": "1", "description": description, "review_status": "unreviewed_paraphrase"}
+    term: {"section": "1", "citation": "Contracts Act, Cap. 284, s. 1 (2023 revised edition)", "description": description, "review_status": "unreviewed_paraphrase"}
     for term, description in {
         "acceptance": "Assent to an offer by the person to whom it was made.",
         "agreement": "A promise or set of promises forming consideration for each other.",

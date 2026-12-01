@@ -6,6 +6,10 @@ subsections, conditions, exceptions, and cross references.
 
 from .communication import RULES as COMMUNICATION_RULES
 from .formation import RULES as FORMATION_RULES
+from .consent import RULES as CONSENT_RULES
+from .validity import RULES as VALIDITY_RULES
+from .contingencies import RULES as CONTINGENCY_RULES
+from .provision_index import provision_status
 from .statute import DEFINITIONS_2023
 
 SOURCE_2023 = "https://ulii.org/akn/ug/act/2010/7/eng@2023-12-31"
@@ -188,16 +192,18 @@ def section_index():
     result = []
     for number, topic in enumerate(TOPICS, 1):
         related = [rule_id for rule_id in COMMUNICATION_RULES if rule_id == str(number) or rule_id.startswith(str(number) + "(")]
-        related.extend(rule_id for rule_id in FORMATION_RULES if rule_id.startswith(str(number) + "("))
+        for group in (FORMATION_RULES, CONSENT_RULES, VALIDITY_RULES, CONTINGENCY_RULES):
+            related.extend(rule_id for rule_id in group if rule_id == str(number) or rule_id.startswith(str(number) + "("))
         if number == 9:
             related.insert(0, "9(1)")
         elif number in (17, 22):
             related.append(str(number))
         result.append({"section": str(number), "topic": topic, "version_date": "2023-12-31",
-                       "source": SOURCE_2023,
+                       "source": SOURCE_2023, "citation": f"Contracts Act, Cap. 284, s. {number} (2023 revised edition)",
                        "coverage": "definitions_paraphrased_only" if number == 1 else "partial_formalization" if related else "indexed_only",
                        "formalized_subsections": related,
+                       "provision_inventory": provision_status(number, set(related)),
                        "definition_terms": sorted(DEFINITIONS_2023) if number == 1 else []})
     result.append({"section": "Schedule", "topic": "Currency point", "version_date": "2023-12-31",
-                   "source": SOURCE_2023, "coverage": "indexed_only", "formalized_subsections": []})
+                   "source": SOURCE_2023, "citation": "Contracts Act, Cap. 284, Schedule (2023 revised edition)", "coverage": "indexed_only", "formalized_subsections": [], "provision_inventory": {"status": "not_yet_indexed", "provisions": []}})
     return result

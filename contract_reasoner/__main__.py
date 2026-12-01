@@ -9,7 +9,7 @@ from .cases import import_cases, load_cases, retrieve, cases_for_section
 from .coverage import section_index
 from .llm import generate
 from .reasoning import analyze, available_rules
-from .statute import DEFINITIONS, DEFINITIONS_2023
+from .statute import ACT, ACT_2023, DEFINITIONS, DEFINITIONS_2023
 
 
 def read_json(path):
@@ -67,19 +67,19 @@ def main(argv=None):
                 if args.term not in terms:
                     raise ValueError("definition not found for this version")
                 terms = {args.term: terms[args.term]}
-            print(json.dumps({"version": args.version, "notice": "Paraphrases only; definitions apply unless context otherwise requires. Consult and verify the applicable Act.", "definitions": terms}, indent=2, ensure_ascii=False))
+            print(json.dumps({"version": args.version, "act": ACT_2023 if args.version == "2023-12-31" else ACT, "notice": "Paraphrases only; definitions apply unless context otherwise requires. Consult and verify the applicable Act.", "definitions": terms}, indent=2, ensure_ascii=False))
         elif args.command == "rules":
             available = available_rules(args.version)
             if args.rule:
                 if args.rule not in available:
                     raise ValueError("no executable checklist for that section in this version")
                 available = {args.rule: available[args.rule]}
-            print(json.dumps({"version": args.version, "rules": available}, indent=2, ensure_ascii=False))
+            print(json.dumps({"version": args.version, "act": ACT_2023 if args.version == "2023-12-31" else ACT, "rules": available}, indent=2, ensure_ascii=False))
         elif args.command == "search-cases":
             if not Path(args.cases).is_file():
                 raise ValueError(f"case corpus does not exist: {args.cases}")
             cases = cases_for_section(load_cases(args.cases), args.version, args.section)
-            print(json.dumps({"version": args.version, "section": args.section,
+            print(json.dumps({"version": args.version, "act": ACT_2023 if args.version == "2023-12-31" else ACT, "section": args.section,
                               "notice": "Similarity is not authority or legal correctness; human review is required.",
                               "results": retrieve(args.query, cases, args.limit)}, indent=2, ensure_ascii=False))
         else:
