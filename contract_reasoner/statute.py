@@ -72,6 +72,29 @@ DEFINITIONS_2023 = {
 
 # These models are issue-spotting checklists. Their conditions are supplied by
 # users; no legal fact, exception, temporal applicability or outcome is inferred.
+# Part VIII definitions apply within that Part unless the context otherwise
+# requires. Paraphrases are deliberately separate from the general section 1.
+DEFINITIONS_PART_VIII_2023 = {
+    term: {"section": "67", "citation": "Contracts Act, Cap. 284, s. 67 (2023 revised edition)",
+           "description": description, "scope": "Part VIII, unless the context otherwise requires",
+           "review_status": "unreviewed_paraphrase"}
+    for term, description in {
+        "creditor": "A person to whom a guarantee is given.",
+        "continuing guarantee": "A guarantee extending to a series of transactions.",
+        "contract of guarantee": "A contract to perform a promise or discharge a third person's liability on that person's default, which may be oral or written.",
+        "contract of indemnity": "A contract by which a party promises to save another from loss caused by the promisor's or another person's conduct.",
+        "guarantor": "A person who gives a guarantee.",
+        "indemnity": "An undertaking to reimburse another on the occurrence of an anticipated loss.",
+        "principal debtor": "A person in respect of whose default a guarantee is given.",
+    }.items()
+}
+# Do not silently resolve the relationship between these provisions.
+for _term in ("contract of guarantee", "contract of indemnity"):
+    DEFINITIONS_PART_VIII_2023[_term]["limitations"] = (
+        "Section 9(6) separately requires a contract of guarantee or indemnity to be in writing. "
+        "The relationship with section 67 and the effect of noncompliance require legal review."
+    )
+
 ADDITIONAL_RULES_2023 = {
     "17": {
         "section": "17",

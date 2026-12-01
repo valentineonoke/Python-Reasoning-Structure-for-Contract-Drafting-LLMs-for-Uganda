@@ -213,5 +213,97 @@ class ReciprocalAndRemediesTests(unittest.TestCase):
                 self.assertEqual(analyze({key: False for key in model["elements"]}, section=section)["condition_indicator"], "not_matched")
 
 
+class GuaranteeTests(unittest.TestCase):
+    def indicator(self, section, **facts):
+        result = analyze(facts, section=section)
+        self.assertIn("not determined", result["summary"])
+        self.assertIn("Cap. 284", result["rule"]["citation"])
+        return result["condition_indicator"]
+
+    def test_section_67_definitions_are_scoped_and_cited(self):
+        from contract_reasoner.statute import DEFINITIONS_PART_VIII_2023
+        expected = {"creditor", "continuing guarantee", "contract of guarantee", "contract of indemnity",
+                    "guarantor", "indemnity", "principal debtor"}
+        self.assertEqual(set(DEFINITIONS_PART_VIII_2023), expected)
+        for term, item in DEFINITIONS_PART_VIII_2023.items():
+            with self.subTest(term=term):
+                self.assertEqual(item["section"], "67")
+                self.assertIn("Part VIII", item["scope"])
+                self.assertEqual(item["review_status"], "unreviewed_paraphrase")
+                self.assertIn("Cap. 284", item["citation"])
+        self.assertIn("oral or written", DEFINITIONS_PART_VIII_2023["contract of guarantee"]["description"])
+        self.assertIn("9(6)", DEFINITIONS_PART_VIII_2023["contract of guarantee"]["limitations"])
+        self.assertEqual(set(section_index()[66]["definition_terms"]), expected)
+        self.assertEqual(section_index()[66]["coverage"], "definitions_paraphrased_only")
+        self.assertEqual(analyze({}, section="70(1)")["definitions"]["guarantor"]["section"], "67")
+
+    def test_indemnity_authorisation_alternative_and_text_warning(self):
+        base = {"promisee_under_contract_of_indemnity": True, "promisee_acted_within_authority": True,
+                "promisor_may_be_compelled_to_pay_suit_costs": True,
+                "promisor_authorised_bringing_or_defending_suit": False}
+        self.assertEqual(self.indicator("68(b)", **base), "unknown")
+        self.assertEqual(self.indicator("68(b)", **base,
+                         promisee_did_not_contravene_promisor_orders_in_suit=True,
+                         promisee_acted_prudently_without_indemnity=True), "asserted_match")
+        self.assertEqual(self.indicator("68(b)", **{**base, "promisor_authorised_bringing_or_defending_suit": True}), "asserted_match")
+        self.assertIn("promisor", analyze({}, section="68(a)")["rule"]["limitations"])
+        self.assertIn("interpretation", analyze({}, section="68(c)")["rule"]["limitations"])
+
+    def test_death_revocation_contrary_contract_and_timing(self):
+        base = {"continuing_guarantee": True, "guarantor_died": True,
+                "transaction_is_future_to_death": True}
+        self.assertEqual(self.indicator("71(2)", **base), "unknown")
+        self.assertEqual(self.indicator("71(2)", **base, no_contract_to_contrary=False), "not_matched")
+        self.assertEqual(self.indicator("71(2)", **base, no_contract_to_contrary=True), "asserted_match")
+        self.assertEqual(self.indicator("71(2)", **{**base, "transaction_is_future_to_death": False}, no_contract_to_contrary=True), "not_matched")
+
+    def test_discharge_exceptions_and_causation(self):
+        facts = {"creditor_and_principal_debtor_contract": True, "creditor_compromises_with_debtor": True}
+        self.assertEqual(self.indicator("75", **facts), "unknown")
+        self.assertEqual(self.indicator("75", **facts, guarantor_did_not_assent_to_contract=False), "not_matched")
+        self.assertEqual(self.indicator("75", **facts, guarantor_did_not_assent_to_contract=True), "asserted_match")
+        impairment = {"guarantor_eventual_remedy_against_debtor_impaired": True,
+                      "creditor_acted_inconsistently_with_guarantor_right": True}
+        self.assertEqual(self.indicator("79", **impairment), "unknown")
+        self.assertEqual(self.indicator("79", **impairment, impairment_due_to_creditor_act_or_omission=False), "not_matched")
+        self.assertEqual(self.indicator("79", **impairment, impairment_due_to_creditor_act_or_omission=True), "asserted_match")
+
+    def test_guarantor_security_consent_and_subrogation(self):
+        security = {"security_under_81_1": True, "creditor_lost_or_parted_with_security": True}
+        self.assertEqual(self.indicator("81(2)", **security), "unknown")
+        self.assertEqual(self.indicator("81(2)", **security, guarantor_did_not_consent=False), "not_matched")
+        self.assertEqual(self.indicator("81(2)", **security, guarantor_did_not_consent=True), "asserted_match")
+        self.assertEqual(self.indicator("80", guaranteed_debt_became_due=True), "unknown")
+        self.assertEqual(self.indicator("80", guaranteed_debt_became_due=True,
+                         guarantor_paid_or_performed_all_guarantor_is_liable_for=True), "asserted_match")
+
+    def test_misrepresentation_creditor_knowledge_and_assent(self):
+        facts = {"guarantee_obtained_by_misrepresentation": True,
+                 "misrepresentation_concerns_material_part_of_transaction": True,
+                 "misrepresentation_made_by_creditor": False}
+        self.assertEqual(self.indicator("82", **facts), "unknown")
+        self.assertEqual(self.indicator("82", **facts, misrepresentation_with_creditor_knowledge_and_assent=True), "asserted_match")
+        self.assertEqual(self.indicator("82", **facts, misrepresentation_with_creditor_knowledge_and_assent=False), "not_matched")
+
+    def test_all_guarantee_rules_registered_and_use_declared_facts(self):
+        from contract_reasoner.guarantee import RULES
+        def leaves(condition):
+            if isinstance(condition, str):
+                return {condition}
+            return set().union(*(leaves(child) for child in next(iter(condition.values()))))
+        for section, model in RULES.items():
+            with self.subTest(section=section):
+                self.assertIn(section, available_rules())
+                self.assertEqual(leaves(model["condition"]), set(model["elements"]))
+                self.assertEqual(self.indicator(section), "unknown")
+                self.assertEqual(self.indicator(section, **dict.fromkeys(model["elements"], True)), "asserted_match")
+                self.assertEqual(self.indicator(section, **dict.fromkeys(model["elements"], False)), "not_matched")
+                self.assertIn(section, section_index()[int(section.split("(")[0]) - 1]["formalized_subsections"])
+        section68 = {x["provision"]: x for x in section_index()[67]["provision_inventory"]["provisions"]}
+        self.assertEqual(section68["68(a)"]["status"], "checklist")
+        section79 = {x["provision"]: x for x in section_index()[78]["provision_inventory"]["provisions"]}
+        self.assertEqual(section79["79(a)"]["status"], "included_in_parent_checklist")
+
+
 if __name__ == "__main__":
     unittest.main()
