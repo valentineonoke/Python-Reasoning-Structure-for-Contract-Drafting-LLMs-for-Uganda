@@ -1,0 +1,47 @@
+"""Three-valued statutory element checks; never decides a legal outcome."""
+from .statute import ACT, DEFINITIONS, RULES, ACT_2023, RULE_2023, DEFINITIONS_2023, ADDITIONAL_RULES_2023
+
+
+def analyze(facts, version_date="2023-12-31", section=None):
+    if version_date == "2023-12-31":
+        act, definitions = ACT_2023, DEFINITIONS_2023
+        available = {"9(1)": RULE_2023, **ADDITIONAL_RULES_2023}
+        section = section or "9(1)"
+        if section not in available:
+            raise ValueError("no executable checklist for that section in this version")
+        rule = available[section]
+    elif version_date == "2010-05-28":
+        if section not in (None, "10(1)"):
+            raise ValueError("no executable checklist for that section in this version")
+        act, rule, definitions = ACT, RULES["10(1)"], DEFINITIONS
+    else:
+        raise ValueError("unsupported statute version")
+    if not isinstance(facts, dict):
+        raise ValueError("facts must be a JSON object")
+    elements = rule["elements"]
+    unknown_keys = set(facts) - set(elements)
+    if unknown_keys:
+        raise ValueError("unknown fact keys: " + ", ".join(sorted(unknown_keys)))
+    checks = []
+    for key, label in elements.items():
+        value = facts.get(key)
+        if value is not None and not isinstance(value, bool):
+            raise ValueError(f"{key} must be true, false, or null")
+        checks.append({"key": key, "element": label, "value": value,
+                       "status": "asserted" if value is True else "disputed_or_absent" if value is False else "unknown"})
+    if rule["section"] in ("17", "22"):
+        if any(c["value"] is False for c in checks):
+            summary = "At least one issue-spotting condition is reported absent or disputed; no legal conclusion is made."
+        elif any(c["value"] is None for c in checks):
+            summary = "Insufficient information to assess the modeled issue-spotting conditions."
+        else:
+            summary = "All issue-spotting conditions were asserted, not independently verified; legal review is required."
+    elif any(c["value"] is False for c in checks):
+        summary = "At least one modeled element is reported absent or disputed; investigate before reaching a conclusion."
+    elif any(c["value"] is None for c in checks):
+        summary = "Insufficient information to assess all modeled elements."
+    else:
+        summary = "All modeled elements were asserted, not independently verified; this is not a validity determination."
+    return {"act": act, "rule": rule, "definitions": definitions,
+            "checks": checks, "summary": summary,
+            "disclaimer": "Research prototype, not legal advice. Consult a qualified Ugandan lawyer and verify all authorities and their current treatment."}

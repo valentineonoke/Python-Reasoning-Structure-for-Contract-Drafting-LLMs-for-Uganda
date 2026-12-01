@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+.venv/
+# Local case corpora may contain sensitive data; never commit without review.
+data/
