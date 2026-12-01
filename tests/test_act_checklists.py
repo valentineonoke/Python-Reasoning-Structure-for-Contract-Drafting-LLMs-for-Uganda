@@ -232,7 +232,7 @@ class GuaranteeTests(unittest.TestCase):
         self.assertIn("oral or written", DEFINITIONS_PART_VIII_2023["contract of guarantee"]["description"])
         self.assertIn("9(6)", DEFINITIONS_PART_VIII_2023["contract of guarantee"]["limitations"])
         self.assertEqual(set(section_index()[66]["definition_terms"]), expected)
-        self.assertEqual(section_index()[66]["coverage"], "definitions_paraphrased_only")
+        self.assertEqual(section_index()[66]["coverage"], "definitions_partially_formalized")
         self.assertEqual(analyze({}, section="70(1)")["definitions"]["guarantor"]["section"], "67")
 
     def test_indemnity_authorisation_alternative_and_text_warning(self):

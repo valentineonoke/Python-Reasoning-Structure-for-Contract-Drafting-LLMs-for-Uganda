@@ -1,7 +1,7 @@
 """Unreviewed checks for specified definition clauses in Cap. 284 (2023).
 
-These identifiers are scoped to a named definition; they are not numbered
-subsections of section 1. User assertions and matches are not legal findings.
+Identifiers are scoped to a named definition and its Act section; they are
+not numbered subsections. User assertions and matches are not legal findings.
 """
 from copy import deepcopy
 
@@ -53,8 +53,8 @@ CHECKS = {
 
 # Section 1 term identifiers are separate from statutory subsection identifiers.
 # These do not automatically establish facts for other section checklists.
-def _term(term, elements, condition, limitations):
-    return {"term": term, "section": "1", "description": f"Section 1 definition of {term}",
+def _term(term, elements, condition, limitations, section="1"):
+    return {"term": term, "section": section, "description": f"Section {section} definition of {term}",
             "elements": elements, "condition": condition,
             "possible_consequence": "The asserted facts raise the named definition for review, not a legal finding.",
             "limitations": limitations}
@@ -148,6 +148,59 @@ CHECKS.update({
 })
 
 
+CHECKS.update({
+    "s1:minister": _term("Minister", {
+        "person_is_minister_responsible_for_justice": "The person is the Minister responsible for justice",
+    }, "person_is_minister_responsible_for_justice",
+        "Identity and ministerial responsibility must be verified for the relevant time and context; this model supplies no officeholder."),
+    "s1:documents_of_title_to_goods": _term("documents of title to goods", {
+        "document_is_bill_of_lading": "The document is a bill of lading",
+        "document_is_dock_warrant": "The document is a dock warrant",
+        "document_is_warehouse_keepers_certificate": "The document is a warehouse keeper's certificate",
+        "document_is_warrant_or_order_for_delivery_of_goods": "The document is a warrant or order for delivery of goods",
+        "other_document_used_in_ordinary_course_as_proof_of_possession_or_control": "Another document is used in the ordinary course of business as proof of possession or control of goods",
+        "other_document_authorises_or_purports_to_authorise_possessor": "Another document authorises or purports to authorise its possessor, by endorsement or delivery, to transfer or receive the goods represented",
+    }, any_("document_is_bill_of_lading", "document_is_dock_warrant", "document_is_warehouse_keepers_certificate", "document_is_warrant_or_order_for_delivery_of_goods", "other_document_used_in_ordinary_course_as_proof_of_possession_or_control", "other_document_authorises_or_purports_to_authorise_possessor"),
+        "The definition is inclusive; no match does not rule out another document. The attachment of the ordinary-course qualification to the authorisation branch requires legal review. Document authenticity, rights and section 114 are separate issues."),
+    "s1:voidable_contract_option": _term("voidable contract", {
+        "agreement_enforceable_at_option_of_one_party": "The agreement is enforceable by law at the option of a party to the contract",
+        "agreement_not_enforceable_at_option_of_other_party": "The agreement is not enforceable by law at the option of the other party",
+    }, all_("agreement_enforceable_at_option_of_one_party", "agreement_not_enforceable_at_option_of_other_party"),
+        "This is only an issue check for the option wording. The source also includes wording about a contract ceasing to be enforceable and becoming void; the connection and application are unresolved and need qualified review. No election, rescission or legal status is inferred."),
+    "s67:creditor": _term("creditor", {
+        "guarantee_given_to_person": "A guarantee is given to the person",
+    }, "guarantee_given_to_person", "A guarantee and its recipient must be established separately; this does not establish any enforceable right.", section="67"),
+    "s67:continuing_guarantee": _term("continuing guarantee", {
+        "guarantee_exists": "A guarantee exists",
+        "guarantee_extends_to_series_of_transactions": "The guarantee extends to a series of transactions",
+    }, all_("guarantee_exists", "guarantee_extends_to_series_of_transactions"),
+        "This does not determine the number or scope of transactions, continuing effect, revocation under section 71, or enforceability.", section="67"),
+    "s67:contract_of_guarantee": _term("contract of guarantee", {
+        "contract_exists": "A contract exists",
+        "promise_to_perform_a_promise_on_third_party_default": "The contract is to perform a promise in case of default of a third party",
+        "promise_to_discharge_third_party_liability_on_default": "The contract is to discharge the liability of a third party in case of that party's default",
+    }, all_("contract_exists", any_("promise_to_perform_a_promise_on_third_party_default", "promise_to_discharge_third_party_liability_on_default")),
+        "Section 67 says the contract may be oral or written; section 9(6) separately requires guarantees and indemnities to be in writing. Their relationship and consequences require review. No actual default or enforceability is inferred.", section="67"),
+    "s67:contract_of_indemnity": _term("contract of indemnity", {
+        "contract_exists": "A contract exists",
+        "promise_to_save_other_party_from_loss_caused_by_promisor_conduct": "A party promises to save the other from loss caused to that other party by the promisor's conduct",
+        "promise_to_save_other_party_from_loss_caused_by_other_person_conduct": "A party promises to save the other from loss caused to that other party by another person's conduct",
+    }, all_("contract_exists", any_("promise_to_save_other_party_from_loss_caused_by_promisor_conduct", "promise_to_save_other_party_from_loss_caused_by_other_person_conduct")),
+        "The promise and its scope are assertions; loss is not assumed to have occurred. Section 9(6) separately requires an indemnity contract to be in writing; legal effect requires review.", section="67"),
+    "s67:guarantor": _term("guarantor", {
+        "person_gives_guarantee": "The person gives a guarantee",
+    }, "person_gives_guarantee", "This does not establish a valid guarantee or liability; see sections 9(6) and 70 and applicable law.", section="67"),
+    "s67:indemnity": _term("indemnity", {
+        "undertaking_exists": "An undertaking exists",
+        "person_agrees_to_reimburse_another_on_anticipated_loss": "A person agrees to reimburse another upon the occurrence of an anticipated loss",
+    }, all_("undertaking_exists", "person_agrees_to_reimburse_another_on_anticipated_loss"),
+        "This does not require actual loss as a condition of the definition, or establish a recovery right. Review the separate contract of indemnity definition and section 9(6).", section="67"),
+    "s67:principal_debtor": _term("principal debtor", {
+        "guarantee_given_in_respect_of_persons_default": "A guarantee is given in respect of the person's default",
+    }, "guarantee_given_in_respect_of_persons_default", "This does not infer that default has occurred, establish the guarantee or decide liability.", section="67"),
+})
+
+
 def available_definition_checks(version_date="2023-12-31"):
     if version_date != "2023-12-31":
         raise ValueError("definition checks are available only for the 2023 edition")
@@ -155,8 +208,10 @@ def available_definition_checks(version_date="2023-12-31"):
     for key, original in CHECKS.items():
         item = deepcopy(original)
         clause = f", para. ({item['clause']})" if item.get("clause") else ""
-        item.update({"scope": "Act-wide unless the context otherwise requires",
-                     "citation": f"Contracts Act, Cap. 284, s. 1, definition of {item['term']}{clause} (2023 revised edition)",
+        scope = {"1": "Act-wide unless the context otherwise requires",
+                 "67": "Part VIII, unless the context otherwise requires"}[item["section"]]
+        item.update({"scope": scope,
+                     "citation": f"Contracts Act, Cap. 284, s. {item['section']}, definition of {item['term']}{clause} (2023 revised edition)",
                      "review_status": "unreviewed_partial_checklist"})
         result[key] = item
     return result
@@ -183,4 +238,4 @@ def analyze_definition(facts, identifier, version_date="2023-12-31"):
     result = evaluate_condition(model["condition"], facts)
     return {"act": ACT_2023, "definition_check": model, "checks": entries,
             "condition_indicator": "asserted_match" if result is True else "not_matched" if result is False else "unknown",
-            "notice": "Unreviewed partial definition checklist; assertions are not verified and no legal consequence is determined. Verify applicable law with a qualified Ugandan lawyer."}
+            "notice": "Unreviewed partial definition checklist; assertions are not verified. A not_matched indicator relates only to this modeled condition and does not rule out the definition. No legal consequence is determined. Verify applicable law with a qualified Ugandan lawyer."}

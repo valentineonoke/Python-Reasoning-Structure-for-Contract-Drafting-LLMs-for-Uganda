@@ -39,8 +39,9 @@ class DefinitionChecksTests(unittest.TestCase):
 
     def test_provenance_validation_and_non_interchangeability(self):
         for check in available_definition_checks().values():
-            self.assertEqual(check["section"], "1")
-            self.assertIn("Cap. 284, s. 1, definition of " + check["term"], check["citation"])
+            self.assertIn(check["section"], ("1", "67"))
+            self.assertIn("Cap. 284, s. " + check["section"] + ", definition of " + check["term"], check["citation"])
+            self.assertEqual(check["scope"], "Act-wide unless the context otherwise requires" if check["section"] == "1" else "Part VIII, unless the context otherwise requires")
             self.assertEqual(check["review_status"], "unreviewed_partial_checklist")
         with self.assertRaises(ValueError):
             available_definition_checks("2010-05-28")
@@ -63,15 +64,20 @@ class DefinitionChecksTests(unittest.TestCase):
         sections = section_index()
         for number in (1, 67, 87, 117):
             item = sections[number - 1]["provision_inventory"]["provisions"][0]
-            self.assertEqual(item["status"], "definitions_partially_formalized" if number == 1 else "definitions_paraphrased_only")
+            self.assertEqual(item["status"], "definitions_partially_formalized" if number in (1, 67) else "definitions_paraphrased_only")
             self.assertIsNone(item["checklist"])
-        self.assertEqual(len(sections[0]["definition_checklists"]), 18)
+        self.assertEqual(len(sections[0]["definition_checklists"]), 21)
         terms = {item["term"]: item for item in sections[0]["definition_term_inventory"]}
         self.assertEqual(terms["acceptance"]["checklists"], ["s1:acceptance"])
         self.assertEqual(terms["misrepresentation"]["checklists"], ["misrepresentation(a)", "misrepresentation(b)", "misrepresentation(c)"])
         self.assertEqual(terms["currency point"]["status"], "paraphrased_only")
-        self.assertEqual(terms["voidable contract"]["status"], "paraphrased_only")
-        self.assertTrue(all(x["status"] == "paraphrased_only" for x in sections[66]["definition_term_inventory"]))
+        self.assertEqual(terms["voidable contract"]["status"], "partial_checklist")
+        self.assertEqual(len(sections[66]["definition_checklists"]), 7)
+        self.assertTrue(all(x["status"] == "partial_checklist" for x in sections[66]["definition_term_inventory"]))
+        for number in (1, 67, 87, 117):
+            section = sections[number - 1]
+            for identifier in section["definition_checklists"]:
+                self.assertEqual(available_definition_checks()[identifier]["section"], str(number))
         for number, parent in ((3, "3(2)"), (3, "3(3)"), (21, "21(2)"), (21, "21(2)(a)"), (68, "68"), (109, "109"), (112, "112(1)")):
             inventory = sections[number - 1]["provision_inventory"]["provisions"]
             item = next(i for i in inventory if i["provision"] == parent)
@@ -143,6 +149,64 @@ class SectionOneTermChecksTests(unittest.TestCase):
         altered["s1:offer"]["condition"]["all"].clear()
         self.assertTrue(available_definition_checks()["s1:offer"]["elements"])
         self.assertTrue(available_definition_checks()["s1:offer"]["condition"]["all"])
+
+
+class PartEightDefinitionChecksTests(unittest.TestCase):
+    def indicator(self, check, facts):
+        return analyze_definition(facts, "s67:" + check)["condition_indicator"]
+
+    def test_guarantee_alternatives_do_not_infer_default_or_enforceability(self):
+        base = {"contract_exists": True}
+        self.assertEqual(self.indicator("contract_of_guarantee", base), "unknown")
+        for branch in ("promise_to_perform_a_promise_on_third_party_default", "promise_to_discharge_third_party_liability_on_default"):
+            with self.subTest(branch=branch):
+                self.assertEqual(self.indicator("contract_of_guarantee", {**base, branch: True}), "asserted_match")
+                self.assertEqual(self.indicator("contract_of_guarantee", {**base, branch: True, "contract_exists": False}), "not_matched")
+        model = available_definition_checks()["s67:contract_of_guarantee"]
+        self.assertIn("oral or written", model["limitations"])
+        self.assertIn("9(6)", model["limitations"])
+        self.assertNotIn("default_has_occurred", model["elements"])
+
+    def test_indemnity_is_distinct_from_contract_of_indemnity(self):
+        base = {"contract_exists": True}
+        for branch in ("promise_to_save_other_party_from_loss_caused_by_promisor_conduct", "promise_to_save_other_party_from_loss_caused_by_other_person_conduct"):
+            with self.subTest(branch=branch):
+                self.assertEqual(self.indicator("contract_of_indemnity", {**base, branch: True}), "asserted_match")
+                self.assertEqual(self.indicator("contract_of_indemnity", {branch: True}), "unknown")
+        model = available_definition_checks()["s67:indemnity"]
+        self.assertEqual(self.indicator("indemnity", {key: True for key in model["elements"]}), "asserted_match")
+        self.assertNotIn("actual_loss_occurred", model["elements"])
+        self.assertIn("9(6)", available_definition_checks()["s67:contract_of_indemnity"]["limitations"])
+
+    def test_continuing_and_participant_labels_do_not_assume_relationship(self):
+        self.assertEqual(self.indicator("continuing_guarantee", {"guarantee_extends_to_series_of_transactions": True}), "unknown")
+        self.assertEqual(self.indicator("continuing_guarantee", {"guarantee_exists": True, "guarantee_extends_to_series_of_transactions": True}), "asserted_match")
+        for identifier in ("creditor", "guarantor", "principal_debtor"):
+            self.assertEqual(self.indicator(identifier, {}), "unknown")
+        self.assertEqual(self.indicator("principal_debtor", {"guarantee_given_in_respect_of_persons_default": True}), "asserted_match")
+
+    def test_named_documents_inclusive_and_voidable_partial(self):
+        model = available_definition_checks()["s1:documents_of_title_to_goods"]
+        for key in model["elements"]:
+            with self.subTest(key=key):
+                self.assertEqual(analyze_definition({key: True}, "s1:documents_of_title_to_goods")["condition_indicator"], "asserted_match")
+        all_false = {key: False for key in model["elements"]}
+        report = analyze_definition(all_false, "s1:documents_of_title_to_goods")
+        self.assertEqual(report["condition_indicator"], "not_matched")
+        self.assertIn("does not rule out", report["notice"])
+        self.assertIn("inclusive", model["limitations"])
+        model = available_definition_checks()["s1:voidable_contract_option"]
+        self.assertIn("ceasing to be enforceable", model["limitations"])
+        self.assertEqual(analyze_definition({"agreement_enforceable_at_option_of_one_party": True}, "s1:voidable_contract_option")["condition_indicator"], "unknown")
+
+    def test_part_eight_cli_and_edition_rejection(self):
+        proc = subprocess.run([sys.executable, "-m", "contract_reasoner", "definition-checks", "--check", "s67:contract_of_guarantee"], text=True, capture_output=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        check = json.loads(proc.stdout)["definition_checks"]["s67:contract_of_guarantee"]
+        self.assertEqual(check["section"], "67")
+        self.assertIn("Part VIII", check["scope"])
+        proc = subprocess.run([sys.executable, "-m", "contract_reasoner", "definition-checks", "--version", "2010-05-28"], text=True, capture_output=True)
+        self.assertNotEqual(proc.returncode, 0)
 
 
 if __name__ == "__main__":
