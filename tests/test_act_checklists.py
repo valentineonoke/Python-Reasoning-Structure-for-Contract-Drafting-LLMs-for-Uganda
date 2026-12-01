@@ -27,7 +27,7 @@ class CitationAndInventoryTests(unittest.TestCase):
         self.assertEqual(late["162(2)(b)"]["status"], "indexed_only")
         self.assertEqual(sections[-1]["provision_inventory"]["provisions"][0]["provision"], "Schedule")
         self.assertTrue(all(entry["provision_inventory"]["status"] == "unreviewed_partial_inventory" for entry in sections))
-        for number, provision in [(114, "114(4)"), (121, "121(3)"), (125, "125(4)"), (134, "134(h)"), (161, "161(c)"), (169, "169(2)")]:
+        for number, provision in [(121, "121(3)"), (125, "125(4)"), (134, "134(h)"), (161, "161(c)"), (169, "169(2)")]:
             with self.subTest(number=number):
                 items = {item["provision"]: item for item in sections[number - 1]["provision_inventory"]["provisions"]}
                 self.assertEqual(items[provision]["status"], "indexed_only")
@@ -403,6 +403,96 @@ class BailmentTests(unittest.TestCase):
         for number, provision in [(99, "99(e)"), (106, "106(b)")]:
             items = {x["provision"]: x for x in section_index()[number - 1]["provision_inventory"]["provisions"]}
             self.assertEqual(items[provision]["status"], "included_in_parent_checklist")
+
+
+class PledgeTests(unittest.TestCase):
+    def indicator(self, section, **facts):
+        result = analyze(facts, section=section)
+        self.assertIn("not determined", result["summary"])
+        self.assertIn("Contracts Act, Cap. 284", result["rule"]["citation"])
+        return result["condition_indicator"]
+
+    def test_bailee_lien_requires_absence_of_contrary_contract(self):
+        facts = {"goods_bailed_to_bailee": True,
+                 "bailee_rendered_service_involving_labour_or_skill_on_goods": True,
+                 "service_in_accordance_with_purpose_of_bailment": True,
+                 "remuneration_due_for_service_not_received": True}
+        self.assertEqual(self.indicator("107", **facts), "unknown")
+        self.assertEqual(self.indicator("107", **facts, no_contract_to_contrary=False), "not_matched")
+        self.assertEqual(self.indicator("107", **facts, no_contract_to_contrary=True), "asserted_match")
+
+    def test_general_lien_and_express_contract(self):
+        facts = {"person_not_in_class_mentioned_in_108_1": True, "goods_bailed_to_person": True,
+                 "retention_as_security_for_balance_due": True}
+        self.assertEqual(self.indicator("108(2)", **facts), "unknown")
+        self.assertEqual(self.indicator("108(2)", **facts, no_express_contract_for_retention=False), "not_matched")
+        self.assertEqual(self.indicator("108(2)", **facts, no_express_contract_for_retention=True), "asserted_match")
+
+    def test_presumption_for_subsequent_advances_is_not_assumed(self):
+        facts = {"goods_pledged_to_pledgee": True, "retention_not_for_purpose_of_pledge": True}
+        self.assertEqual(self.indicator("110(1)", **facts), "unknown")
+        self.assertEqual(self.indicator("110(1)", **facts, no_contract_to_allow_that_retention=False), "not_matched")
+        self.assertEqual(self.indicator("110(2)", pledgee_made_subsequent_advances=True), "unknown")
+        self.assertEqual(self.indicator("110(2)", pledgee_made_subsequent_advances=True, nothing_to_contrary=True), "asserted_match")
+        self.assertEqual(self.indicator("110(1)", **facts), "unknown")
+
+    def test_source_negative_expenses_and_shortfall_not_reversed(self):
+        expense = analyze({"pledgee_incurred_extraordinary_expenses_for_preservation": True}, section="111")
+        self.assertIn("not entitled", expense["rule"]["possible_consequence"])
+        self.assertIn("not corrected", expense["rule"]["limitations"])
+        facts = {"sale_undertaken_in_accordance_with_112_1_b": True}
+        self.assertEqual(self.indicator("112(2)", **facts), "unknown")
+        self.assertEqual(self.indicator("112(2)", **facts, proceeds_less_than_amount_due=True), "asserted_match")
+        self.assertEqual(self.indicator("112(2)", **facts, proceeds_greater_than_amount_due=True), "asserted_match")
+        result = analyze({**facts, "proceeds_less_than_amount_due": True}, section="112(2)")
+        self.assertIn("not liable", result["rule"]["possible_consequence"])
+        self.assertIn("surplus", result["rule"]["possible_consequence"])
+        with self.assertRaises(ValueError):
+            analyze({**facts, "proceeds_less_than_amount_due": True, "proceeds_greater_than_amount_due": True}, section="112(2)")
+
+    def test_sale_notice_and_redemption_before_actual_sale(self):
+        sale = {"pledged_goods_secure_debt_or_promise": True, "pledgor_defaulted_at_stipulated_time": True}
+        self.assertEqual(self.indicator("112(1)(b)", **sale), "unknown")
+        self.assertEqual(self.indicator("112(1)(b)", **sale, pledgee_gave_pledgor_reasonable_notice_of_sale=False), "not_matched")
+        self.assertEqual(self.indicator("112(1)(b)", **sale, pledgee_gave_pledgor_reasonable_notice_of_sale=True), "asserted_match")
+        redemption = {"time_stipulated_for_pledged_debt_or_promise": True, "pledgor_defaulted_at_stipulated_time": True,
+                      "redemption_is_after_default": True}
+        self.assertEqual(self.indicator("113(1)", **redemption), "unknown")
+        self.assertEqual(self.indicator("113(1)", **redemption, actual_sale_has_not_occurred=False), "not_matched")
+        self.assertEqual(self.indicator("113(1)", **redemption, actual_sale_has_not_occurred=True), "asserted_match")
+        self.assertEqual(self.indicator("113(2)", goods_redeemed_under_113_1=True), "unknown")
+
+    def test_mercantile_agent_deeming_and_unrescinded_contract_are_distinct(self):
+        self.assertEqual(self.indicator("114(1)", person_is_mercantile_agent=True), "unknown")
+        result = analyze({"pledge_made_under_114_1": True}, section="114(2)")
+        self.assertEqual(result["condition_indicator"], "asserted_match")
+        self.assertIn("shall be taken", result["rule"]["possible_consequence"])
+        self.assertNotIn("pledgee_acted_in_good_faith", result["rule"]["elements"])
+        facts = {"pledgor_obtained_possession_of_pledged_goods_under_contract_voidable_under_15_1": True,
+                 "contract_not_rescinded_at_time_of_pledge": True, "pledgee_acted_in_good_faith": True}
+        self.assertEqual(self.indicator("114(4)", **facts), "unknown")
+        self.assertEqual(self.indicator("114(4)", **facts, pledgee_without_notice_of_defect_in_pledgor_title=False), "not_matched")
+        self.assertEqual(self.indicator("114(4)", **facts, pledgee_without_notice_of_defect_in_pledgor_title=True), "asserted_match")
+        self.assertIn("other goods", analyze({}, section="114(4)")["rule"]["limitations"])
+
+    def test_all_pledge_rules_registered_and_condition_inputs_declared(self):
+        from contract_reasoner.pledge import RULES
+        def leaves(condition):
+            if isinstance(condition, str):
+                return {condition}
+            return set().union(*(leaves(child) for child in next(iter(condition.values()))))
+        for section, model in RULES.items():
+            with self.subTest(section=section):
+                self.assertIn(section, available_rules())
+                self.assertEqual(leaves(model["condition"]), set(model["elements"]))
+                self.assertEqual(self.indicator(section), "unknown")
+                if section != "112(2)":
+                    self.assertEqual(self.indicator(section, **dict.fromkeys(model["elements"], True)), "asserted_match")
+                self.assertEqual(self.indicator(section, **dict.fromkeys(model["elements"], False)), "not_matched")
+                self.assertIn(section, section_index()[int(section.split("(")[0]) - 1]["formalized_subsections"])
+        for number, provision in [(109, "109(c)"), (112, "112(1)(b)"), (114, "114(4)")]:
+            items = {x["provision"]: x for x in section_index()[number - 1]["provision_inventory"]["provisions"]}
+            self.assertEqual(items[provision]["status"], "checklist")
 
 
 if __name__ == "__main__":

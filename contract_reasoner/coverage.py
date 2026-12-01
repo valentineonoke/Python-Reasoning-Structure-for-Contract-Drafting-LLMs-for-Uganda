@@ -14,6 +14,7 @@ from .reciprocal import RULES as RECIPROCAL_RULES
 from .remedies import RULES as REMEDY_RULES
 from .guarantee import RULES as GUARANTEE_RULES
 from .bailment import RULES as BAILMENT_RULES
+from .pledge import RULES as PLEDGE_RULES
 from .provision_index import provision_status
 from .statute import DEFINITIONS_2023, DEFINITIONS_PART_VIII_2023, DEFINITIONS_PART_IX_2023
 
@@ -197,7 +198,7 @@ def section_index():
     result = []
     for number, topic in enumerate(TOPICS, 1):
         related = [rule_id for rule_id in COMMUNICATION_RULES if rule_id == str(number) or rule_id.startswith(str(number) + "(")]
-        for group in (FORMATION_RULES, CONSENT_RULES, VALIDITY_RULES, CONTINGENCY_RULES, PERFORMANCE_RULES, RECIPROCAL_RULES, REMEDY_RULES, GUARANTEE_RULES, BAILMENT_RULES):
+        for group in (FORMATION_RULES, CONSENT_RULES, VALIDITY_RULES, CONTINGENCY_RULES, PERFORMANCE_RULES, RECIPROCAL_RULES, REMEDY_RULES, GUARANTEE_RULES, BAILMENT_RULES, PLEDGE_RULES):
             related.extend(rule_id for rule_id in group if rule_id == str(number) or rule_id.startswith(str(number) + "("))
         if number == 9:
             related.insert(0, "9(1)")

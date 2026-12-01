@@ -10,6 +10,7 @@ from .reciprocal import RULES as RECIPROCAL_RULES
 from .remedies import RULES as REMEDY_RULES
 from .guarantee import RULES as GUARANTEE_RULES
 from .bailment import RULES as BAILMENT_RULES
+from .pledge import RULES as PLEDGE_RULES
 
 
 def evaluate_condition(condition, facts):
@@ -30,7 +31,7 @@ def evaluate_condition(condition, facts):
 def available_rules(version_date="2023-12-31"):
     if version_date == "2023-12-31":
         groups = ({"9(1)": RULE_2023}, ADDITIONAL_RULES_2023, COMMUNICATION_RULES,
-                  FORMATION_RULES, CONSENT_RULES, VALIDITY_RULES, CONTINGENCY_RULES, PERFORMANCE_RULES, RECIPROCAL_RULES, REMEDY_RULES, GUARANTEE_RULES, BAILMENT_RULES)
+                  FORMATION_RULES, CONSENT_RULES, VALIDITY_RULES, CONTINGENCY_RULES, PERFORMANCE_RULES, RECIPROCAL_RULES, REMEDY_RULES, GUARANTEE_RULES, BAILMENT_RULES, PLEDGE_RULES)
     elif version_date == "2010-05-28":
         groups = (RULES,)
     else:

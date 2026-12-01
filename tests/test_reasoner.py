@@ -52,7 +52,7 @@ class ReasoningTests(unittest.TestCase):
         self.assertEqual([entry["section"] for entry in index[:-1]], [str(n) for n in range(1, 171)])
         self.assertEqual(index[-1]["section"], "Schedule")
         self.assertEqual(index[8]["formalized_subsections"], ["9(1)", "9(3)", "9(5)", "9(6)"])
-        self.assertTrue(all(entry["coverage"] == "indexed_only" for entry in index if entry["section"] not in tuple(map(str, range(1, 107)))))
+        self.assertTrue(all(entry["coverage"] == "indexed_only" for entry in index if entry["section"] not in tuple(map(str, range(1, 117)))))
         for section in map(str, range(2, 9)):
             self.assertEqual(index[int(section)-1]["coverage"], "partial_formalization")
 
