@@ -1,6 +1,6 @@
 """Unreviewed provision-level inventory, 2023 Cap. 284.
 
-Sections 1–113 have an unreviewed outline. It is not a legal completeness
+Sections 1–170 have an unreviewed outline. It is not a legal completeness
 certification. Parent subsections and selected lettered items are listed.
 """
 
@@ -66,6 +66,30 @@ for _number in range(32, 114):
     else:
         _entries = [str(_number)]
     _entries.extend(_LETTERED_ITEMS.get(_number, []))
+    PROVISIONS[_number] = _entries
+
+
+# Later bailment and agency provisions, indexed from the 2023 Cap. 284
+# version. As above, subparagraph inventories are unreviewed and may omit
+# internal structure; no conclusion of legal completeness is implied.
+_LATER_SUBSECTION_COUNTS = {
+    114: 4, 116: 3, 121: 3, 122: 2, 124: 3, 125: 4, 129: 2,
+    144: 2, 145: 2, 150: 2, 155: 2, 159: 2, 162: 2, 169: 2,
+}
+_LATER_LETTERED_ITEMS = {
+    118: ["118(a)", "118(b)", "118(c)"],
+    119: ["119(a)", "119(b)", "119(c)"],
+    134: ["134(a)", "134(b)", "134(c)", "134(d)", "134(e)", "134(f)", "134(g)", "134(h)"],
+    142: ["142(a)", "142(b)"],
+    161: ["161(a)", "161(b)", "161(c)"],
+    162: ["162(2)(a)", "162(2)(b)"],
+}
+for _number in range(114, 171):
+    if _number in _LATER_SUBSECTION_COUNTS:
+        _entries = [f"{_number}({n})" for n in range(1, _LATER_SUBSECTION_COUNTS[_number] + 1)]
+    else:
+        _entries = [str(_number)]
+    _entries.extend(_LATER_LETTERED_ITEMS.get(_number, []))
     PROVISIONS[_number] = _entries
 
 

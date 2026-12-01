@@ -9,6 +9,7 @@ from .formation import RULES as FORMATION_RULES
 from .consent import RULES as CONSENT_RULES
 from .validity import RULES as VALIDITY_RULES
 from .contingencies import RULES as CONTINGENCY_RULES
+from .performance import RULES as PERFORMANCE_RULES
 from .provision_index import provision_status
 from .statute import DEFINITIONS_2023
 
@@ -192,7 +193,7 @@ def section_index():
     result = []
     for number, topic in enumerate(TOPICS, 1):
         related = [rule_id for rule_id in COMMUNICATION_RULES if rule_id == str(number) or rule_id.startswith(str(number) + "(")]
-        for group in (FORMATION_RULES, CONSENT_RULES, VALIDITY_RULES, CONTINGENCY_RULES):
+        for group in (FORMATION_RULES, CONSENT_RULES, VALIDITY_RULES, CONTINGENCY_RULES, PERFORMANCE_RULES):
             related.extend(rule_id for rule_id in group if rule_id == str(number) or rule_id.startswith(str(number) + "("))
         if number == 9:
             related.insert(0, "9(1)")
@@ -205,5 +206,6 @@ def section_index():
                        "provision_inventory": provision_status(number, set(related)),
                        "definition_terms": sorted(DEFINITIONS_2023) if number == 1 else []})
     result.append({"section": "Schedule", "topic": "Currency point", "version_date": "2023-12-31",
-                   "source": SOURCE_2023, "citation": "Contracts Act, Cap. 284, Schedule (2023 revised edition)", "coverage": "indexed_only", "formalized_subsections": [], "provision_inventory": {"status": "not_yet_indexed", "provisions": []}})
+                   "source": SOURCE_2023, "citation": "Contracts Act, Cap. 284, Schedule (2023 revised edition)", "coverage": "indexed_only", "formalized_subsections": [],
+                   "provision_inventory": {"status": "unreviewed_partial_inventory", "provisions": [{"provision": "Schedule", "status": "indexed_only", "checklist": None}]}})
     return result

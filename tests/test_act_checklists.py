@@ -22,7 +22,15 @@ class CitationAndInventoryTests(unittest.TestCase):
         by_id = {x["provision"]: x for x in section9}
         self.assertEqual(by_id["9(2)"]["status"], "indexed_only")
         self.assertEqual(by_id["9(3)(a)"]["checklist"], "9(3)")
-        self.assertEqual(sections[113]["provision_inventory"]["status"], "not_yet_indexed")
+        self.assertEqual(sections[113]["provision_inventory"]["status"], "unreviewed_partial_inventory")
+        late = {x["provision"]: x for x in sections[161]["provision_inventory"]["provisions"]}
+        self.assertEqual(late["162(2)(b)"]["status"], "indexed_only")
+        self.assertEqual(sections[-1]["provision_inventory"]["provisions"][0]["provision"], "Schedule")
+        self.assertTrue(all(entry["provision_inventory"]["status"] == "unreviewed_partial_inventory" for entry in sections))
+        for number, provision in [(114, "114(4)"), (121, "121(3)"), (125, "125(4)"), (134, "134(h)"), (161, "161(c)"), (169, "169(2)")]:
+            with self.subTest(number=number):
+                items = {item["provision"]: item for item in sections[number - 1]["provision_inventory"]["provisions"]}
+                self.assertEqual(items[provision]["status"], "indexed_only")
         section63 = {x["provision"]: x for x in sections[62]["provision_inventory"]["provisions"]}
         self.assertEqual(section63["63(2)(f)"]["status"], "indexed_only")
         self.assertEqual({x["provision"]: x for x in sections[12]["provision_inventory"]["provisions"]}["13(4)"]["status"], "indexed_only")
@@ -91,6 +99,51 @@ class ConsentAndValidityTests(unittest.TestCase):
                               "certain_before_expiry_event_will_not_happen": True}, "asserted_match")
         with self.assertRaises(ValueError):
             analyze({"event_has_happened": True, "event_has_become_impossible": True}, section="27")
+
+
+class PerformanceTests(unittest.TestCase):
+    def assert_indicator(self, section, facts, expected):
+        report = analyze(facts, section=section)
+        self.assertEqual(report["condition_indicator"], expected)
+        self.assertIn("not determined", report["summary"])
+        self.assertIn("Contracts Act, Cap. 284", report["rule"]["citation"])
+
+    def test_general_performance_respects_exception(self):
+        facts = {"party_has_contractual_promise": True}
+        self.assert_indicator("32(1)", facts, "unknown")
+        self.assert_indicator("32(1)", {**facts, "performance_not_dispensed_with_or_excused": False}, "not_matched")
+        self.assert_indicator("32(1)", {**facts, "performance_not_dispensed_with_or_excused": True}, "asserted_match")
+
+    def test_tender_delivery_condition(self):
+        facts = {"offer_unconditional": True, "reasonable_opportunity_to_verify_ability_and_willingness": True}
+        self.assert_indicator("33(2)", facts, "unknown")
+        self.assert_indicator("33(2)", {**facts, "delivery_inspection_condition_satisfied_or_not_applicable": False}, "not_matched")
+        self.assert_indicator("33(2)", {**facts, "delivery_inspection_condition_satisfied_or_not_applicable": True}, "asserted_match")
+
+    def test_refusal_option_does_not_override_continuance(self):
+        facts = {"party_refuses_or_disables_whole_performance": True}
+        self.assert_indicator("34", facts, "unknown")
+        self.assert_indicator("34", {**facts, "promisee_has_not_signified_continuance": False}, "not_matched")
+        self.assert_indicator("34", {**facts, "promisee_has_not_signified_continuance": True}, "asserted_match")
+
+    def test_joint_liability_and_prior_decree(self):
+        self.assert_indicator("38(1)", {"two_or_more_joint_promisors": True}, "unknown")
+        self.assert_indicator("38(1)", {"two_or_more_joint_promisors": True, "no_express_agreement_to_contrary": True}, "asserted_match")
+        facts = {"promisee_sued_one_or_more_joint_promisors": True, "promisee_obtained_decree": True,
+                 "further_suit_same_cause_against_other_joint_promisor": False}
+        self.assert_indicator("38(2)", facts, "not_matched")
+
+    def test_representatives_and_joint_promisees(self):
+        self.assert_indicator("37(2)", {"joint_promisor_died": True, "joint_promisor_survives": True}, "asserted_match")
+        self.assert_indicator("40(2)", {"joint_promisee_died": True, "joint_promisee_survives": None}, "unknown")
+        with self.assertRaises(ValueError):
+            analyze({}, section="40(3)")
+
+    def test_time_place_remain_assertions(self):
+        self.assert_indicator("41(1)", {"performance_without_promisee_request": True, "contract_does_not_specify_time": True}, "asserted_match")
+        self.assert_indicator("41(4)", {"performance_without_promisee_request": True}, "unknown")
+        with self.assertRaises(ValueError):
+            analyze({}, section="41(6)")
 
 
 if __name__ == "__main__":

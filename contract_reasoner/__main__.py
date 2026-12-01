@@ -60,7 +60,7 @@ def main(argv=None):
                 entries = [entry for entry in entries if entry["section"] == args.section]
                 if not entries:
                     raise ValueError("section not found in 2023 inventory")
-            print(json.dumps({"notice": "Section inventory only; indexed-only sections have no executable checklists. Partial formalization does not imply full section coverage.", "sections": entries}, indent=2))
+            print(json.dumps({"notice": "Unreviewed, partial section and provision inventories; indexed-only items are not executable. Partial formalization does not imply full section coverage.", "sections": entries}, indent=2))
         elif args.command == "definitions":
             terms = DEFINITIONS_2023 if args.version == "2023-12-31" else DEFINITIONS
             if args.term:
