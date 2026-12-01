@@ -33,6 +33,11 @@ class CitationAndInventoryTests(unittest.TestCase):
                 self.assertEqual(items[provision]["status"], "indexed_only")
         section63 = {x["provision"]: x for x in sections[62]["provision_inventory"]["provisions"]}
         self.assertEqual(section63["63(2)(f)"]["status"], "indexed_only")
+        self.assertEqual(section63["63(2)(a)"]["status"], "included_in_parent_checklist")
+        section65 = {x["provision"]: x for x in sections[64]["provision_inventory"]["provisions"]}
+        self.assertEqual(section65["65(4)(a)"]["status"], "indexed_only")
+        section53 = {x["provision"]: x for x in sections[52]["provision_inventory"]["provisions"]}
+        self.assertEqual(section53["53(2)(a)"]["status"], "indexed_only")
         self.assertEqual({x["provision"]: x for x in sections[12]["provision_inventory"]["provisions"]}["13(4)"]["status"], "indexed_only")
 
 
@@ -144,6 +149,68 @@ class PerformanceTests(unittest.TestCase):
         self.assert_indicator("41(4)", {"performance_without_promisee_request": True}, "unknown")
         with self.assertRaises(ValueError):
             analyze({}, section="41(6)")
+
+
+class ReciprocalAndRemediesTests(unittest.TestCase):
+    def indicator(self, section, **facts):
+        report = analyze(facts, section=section)
+        self.assertIn("not determined", report["summary"])
+        self.assertIn("Cap. 284", report["rule"]["citation"])
+        return report["condition_indicator"]
+
+    def test_simultaneous_readiness_or_willingness(self):
+        base = {"reciprocal_promises_to_be_performed_simultaneously": True,
+                "promisee_not_ready_to_perform": False}
+        self.assertEqual(self.indicator("42", **base), "unknown")
+        self.assertEqual(self.indicator("42", **base, promisee_not_willing_to_perform=True), "asserted_match")
+        self.assertEqual(self.indicator("42", **base, promisee_not_willing_to_perform=False), "not_matched")
+
+    def test_late_performance_notice_not_inferred(self):
+        base = {"contract_voidable_for_failure_at_agreed_time": True,
+                "promisee_accepted_performance_at_other_time": True}
+        self.assertEqual(self.indicator("46(3)", **base), "unknown")
+        self.assertEqual(self.indicator("46(3)", **base, no_notice_of_intention_to_claim_when_accepting=False), "not_matched")
+        self.assertEqual(self.indicator("46(4)", **base, notice_of_intention_to_claim_given_at_acceptance=True), "asserted_match")
+
+    def test_non_gratuitous_benefit_exception(self):
+        base = {"person_lawfully_did_or_delivered_thing_for_another": True,
+                "not_intended_gratuitously": True, "other_person_enjoyed_benefit": True}
+        self.assertEqual(self.indicator("57(1)", **base), "unknown")
+        self.assertEqual(self.indicator("57(1)", **base, person_sought_to_be_charged_had_opportunity_to_accept_or_reject=False), "not_matched")
+        self.assertEqual(self.indicator("57(2)", person_sought_to_be_charged_had_no_opportunity_to_accept_or_reject=True), "asserted_match")
+
+    def test_third_party_benefit_branch_requires_construction(self):
+        base = {"person_is_not_party_to_contract": True, "term_confers_benefit_on_person": True,
+                "contract_expressly_allows_person_to_enforce_term": False}
+        self.assertEqual(self.indicator("64(1)", **base), "unknown")
+        self.assertEqual(self.indicator("64(1)", **base, proper_construction_does_not_show_no_intent_to_enforce=False), "not_matched")
+        self.assertEqual(self.indicator("64(1)", **base, proper_construction_does_not_show_no_intent_to_enforce=True), "asserted_match")
+
+    def test_court_discretion_and_insurance_not_inferred(self):
+        base = {"sum_paid_or_payable_under_65_2": True,
+                "recipient_incurred_pre_discharge_performance_expenses": True}
+        self.assertEqual(self.indicator("65(3)", **base), "unknown")
+        self.assertEqual(self.indicator("65(3)", **base, court_considers_retention_or_recovery_just=True), "asserted_match")
+        insurance = {"court_considering_recovery_or_retention_under_65": True,
+                     "insurance_sum_payable_by_reason_of_frustration": True}
+        self.assertEqual(self.indicator("65(6)", **insurance), "unknown")
+        self.assertEqual(self.indicator("65(6)", **insurance, no_insurance_obligation_under_express_term_or_law=False), "not_matched")
+
+    def test_all_new_conditions_reference_declared_facts(self):
+        from contract_reasoner.reciprocal import RULES as reciprocal
+        from contract_reasoner.remedies import RULES as remedies
+
+        def leaves(condition):
+            if isinstance(condition, str):
+                return {condition}
+            return set().union(*(leaves(child) for child in next(iter(condition.values()))))
+
+        for section, model in {**reciprocal, **remedies}.items():
+            with self.subTest(section=section):
+                self.assertEqual(leaves(model["condition"]), set(model["elements"]))
+                self.assertEqual(analyze({}, section=section)["condition_indicator"], "unknown")
+                self.assertEqual(analyze({key: True for key in model["elements"]}, section=section)["condition_indicator"], "asserted_match")
+                self.assertEqual(analyze({key: False for key in model["elements"]}, section=section)["condition_indicator"], "not_matched")
 
 
 if __name__ == "__main__":

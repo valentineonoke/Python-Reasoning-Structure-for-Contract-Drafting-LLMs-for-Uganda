@@ -93,6 +93,21 @@ for _number in range(114, 171):
     PROVISIONS[_number] = _entries
 
 
+# Only mark a child as modeled by a parent when the parent's condition
+# explicitly represents that child's elements. Mere mention in an outcome or
+# limitation is not sufficient to claim executable coverage.
+_MODELED_PARENT_CLAUSES = {
+    "6(1)": ("a", "b"), "9(3)": ("a", "b", "c"),
+    "10(1)": ("a", "b", "c"), "12": ("a", "b", "c", "d", "e"),
+    "13(2)": ("a", "b", "c"), "14(1)": ("a", "b", "c", "d", "e"),
+    "18(1)": ("a", "b", "c", "d", "e"),
+    "30(1)": ("a", "b"), "30(2)": ("a", "b"),
+    "33(2)": ("a", "b", "c"), "51": ("a", "b", "c"),
+    "61(3)": ("a", "b"), "63(2)": ("a", "b", "c", "d", "e"),
+    "64(1)": ("a", "b"),
+}
+
+
 def provision_status(number, rule_ids):
     if number not in PROVISIONS:
         return {"status": "not_yet_indexed", "provisions": []}
@@ -104,7 +119,9 @@ def provision_status(number, rule_ids):
             # A lettered element may be covered by its parent's combined
             # checklist; this is not a separately executable rule.
             parent = provision.rsplit("(", 1)[0] if "(" in provision else ""
-            if parent in rule_ids:
+            clause = provision[len(parent):]
+            modeled = any(clause == f"({letter})" for letter in _MODELED_PARENT_CLAUSES.get(parent, ()))
+            if parent in rule_ids and modeled:
                 ref, status = parent, "included_in_parent_checklist"
             else:
                 ref, status = None, "indexed_only"
