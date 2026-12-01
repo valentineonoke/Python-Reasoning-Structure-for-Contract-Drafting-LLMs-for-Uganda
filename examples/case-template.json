@@ -1,0 +1,17 @@
+[
+  {
+    "id": "replace-with-unique-id",
+    "title": "REPLACE: case title",
+    "citation": "REPLACE: verified citation",
+    "court": "REPLACE: court name",
+    "decision_date": "2010-05-28",
+    "source_url": "https://example.org/replace-with-judgment-url",
+    "statute_version_date": "2023-12-31",
+    "sections": ["9(1)"],
+    "facts": "REPLACE: relevant facts, accurately summarized",
+    "holding": "REPLACE: court's actual application of this section, with pinpoint citation",
+    "treatment": "REPLACE: later treatment, checks and as-of date",
+    "review_status": "draft",
+    "reviewer": "REPLACE: qualified human reviewer"
+  }
+]
