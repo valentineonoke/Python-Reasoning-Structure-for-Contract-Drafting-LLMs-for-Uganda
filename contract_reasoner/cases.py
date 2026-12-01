@@ -44,7 +44,7 @@ def validate_case(case):
         else:
             # Syntax and parent-section existence only; subsection existence
             # and the judicial linkage must be independently reviewed.
-            match = re.fullmatch(r"([1-9][0-9]{0,2})(?:\([1-9][0-9]*\))?", section)
+            match = re.fullmatch(r"([1-9][0-9]{0,2})(?:\((?:[1-9][0-9]*|[a-z]+)\))*", section)
             if section != "Schedule" and (not match or int(match.group(1)) > len(TOPICS)):
                 raise ValueError("invalid 2023 section ID")
     for key in ("decision_date", "statute_version_date"):

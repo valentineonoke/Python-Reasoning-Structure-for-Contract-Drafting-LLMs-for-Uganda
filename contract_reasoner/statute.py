@@ -40,7 +40,33 @@ ACT_2023 = {
     "version_warning": "Source as at 31 December 2023; check later changes and law applicable at the relevant date.",
 }
 RULE_2023 = {**RULES["10(1)"], "section": "9(1)"}
-DEFINITIONS_2023 = {term: {**definition, "section": "1"} for term, definition in DEFINITIONS.items()}
+# Concise paraphrases are a navigation aid, not substitutes for the full
+# definitions. Section 1 applies unless the context otherwise requires.
+DEFINITIONS_2023 = {
+    term: {"section": "1", "description": description, "review_status": "unreviewed_paraphrase"}
+    for term, description in {
+        "acceptance": "Assent to an offer by the person to whom it was made.",
+        "agreement": "A promise or set of promises forming consideration for each other.",
+        "coercion": "Committing or threatening an unlawful act, or unlawfully detaining or threatening to detain property, to someone's prejudice and with intent to cause a person to enter an agreement.",
+        "consent": "Two or more persons agreeing freely on the same thing in the same sense.",
+        "consideration": "A right, interest, profit or benefit to one party, or forbearance, detriment, loss or responsibility given, suffered or undertaken by the other.",
+        "consideration for a promise": "At the promisor's desire, the promisee or another person does, abstains from doing, or promises to do or abstain from doing something.",
+        "contingent contract": "A contract to do or not do something depending on whether an event collateral to the contract happens or does not happen.",
+        "contract": "An agreement enforceable by law as defined in section 9.",
+        "currency point": "The value assigned in the Schedule.",
+        "documents of title to goods": "Includes specified shipping and warehouse documents and other documents used as proof of possession or control of goods, or authorising or purporting to authorise their holder to transfer or receive the goods; consult the full definition.",
+        "mercantile agent": "A person with ordinary-course business authority to sell goods, consign goods for sale, buy goods, or raise money on their security.",
+        "Minister": "The Minister responsible for justice.",
+        "misrepresentation": "Includes a positive assertion unwarranted by the maker's information, or an untrue assertion believed true; a non-deceptive breach of duty gaining an advantage by prejudicially misleading another; or innocently causing a party to mistake the substance of the agreement's subject. Consult the full definition.",
+        "offer": "Willingness to do or abstain from doing something, signified to another with a view to obtaining that person's assent.",
+        "promise": "An accepted offer.",
+        "promisee": "The person who accepts an offer.",
+        "promisor": "The person who makes an offer.",
+        "reciprocal promises": "Promises forming the consideration or part of the consideration for each other.",
+        "void agreement": "An agreement not enforceable by law.",
+        "voidable contract": "An agreement enforceable at one party's option but not the other's, which becomes void when it ceases to be enforceable; consult the full definition.",
+    }.items()
+}
 
 # These models are issue-spotting checklists. Their conditions are supplied by
 # users; no legal fact, exception, temporal applicability or outcome is inferred.

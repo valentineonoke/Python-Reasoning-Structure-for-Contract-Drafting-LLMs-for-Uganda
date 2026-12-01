@@ -4,6 +4,10 @@ Headings are short, non-exhaustive topic labels. See the source for full text,
 subsections, conditions, exceptions, and cross references.
 """
 
+from .communication import RULES as COMMUNICATION_RULES
+from .formation import RULES as FORMATION_RULES
+from .statute import DEFINITIONS_2023
+
 SOURCE_2023 = "https://ulii.org/akn/ug/act/2010/7/eng@2023-12-31"
 # Indexed by section number (1..170). Labels are not statements of law.
 TOPICS = """Interpretation
@@ -183,10 +187,16 @@ def section_index():
     """Return section-level topics, not interpretations or every legal rule."""
     result = []
     for number, topic in enumerate(TOPICS, 1):
+        related = [rule_id for rule_id in COMMUNICATION_RULES if rule_id == str(number) or rule_id.startswith(str(number) + "(")]
+        if number == 9:
+            related.extend(["9(1)", *FORMATION_RULES])
+        elif number in (17, 22):
+            related.append(str(number))
         result.append({"section": str(number), "topic": topic, "version_date": "2023-12-31",
                        "source": SOURCE_2023,
-                       "coverage": "partial_formalization" if number in (9, 17, 22) else "indexed_only",
-                       "formalized_subsections": ["9(1)"] if number == 9 else [str(number)] if number in (17, 22) else []})
+                       "coverage": "definitions_paraphrased_only" if number == 1 else "partial_formalization" if related else "indexed_only",
+                       "formalized_subsections": related,
+                       "definition_terms": sorted(DEFINITIONS_2023) if number == 1 else []})
     result.append({"section": "Schedule", "topic": "Currency point", "version_date": "2023-12-31",
                    "source": SOURCE_2023, "coverage": "indexed_only", "formalized_subsections": []})
     return result

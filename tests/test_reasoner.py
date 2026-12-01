@@ -10,7 +10,7 @@ from unittest.mock import patch
 from contract_reasoner.cases import import_cases, load_cases, retrieve, validate_case, cases_for_section
 from contract_reasoner.coverage import section_index
 from contract_reasoner.llm import generate
-from contract_reasoner.reasoning import analyze
+from contract_reasoner.reasoning import analyze, available_rules, evaluate_condition
 
 
 def sample_case(case_id="fiction-1", facts="payment for timber", holding="agreement and consent"):
@@ -33,6 +33,13 @@ class ReasoningTests(unittest.TestCase):
         keys = [check["key"] for check in analyze({})["checks"]]
         self.assertIn("not a validity determination", analyze(dict.fromkeys(keys, True))["summary"])
 
+    def test_definition_scope(self):
+        from contract_reasoner.statute import DEFINITIONS_2023
+        expected = {"acceptance", "agreement", "coercion", "consent", "consideration", "consideration for a promise", "contingent contract", "contract", "currency point", "documents of title to goods", "mercantile agent", "Minister", "misrepresentation", "offer", "promise", "promisee", "promisor", "reciprocal promises", "void agreement", "voidable contract"}
+        self.assertEqual(set(DEFINITIONS_2023), expected)
+        self.assertTrue(all(item["section"] == "1" and item["review_status"] == "unreviewed_paraphrase" for item in DEFINITIONS_2023.values()))
+        self.assertEqual(set(section_index()[0]["definition_terms"]), expected)
+
     def test_distinct_legal_versions(self):
         self.assertEqual(analyze({}, "2023-12-31")["rule"]["section"], "9(1)")
         self.assertEqual(analyze({}, "2010-05-28")["rule"]["section"], "10(1)")
@@ -44,8 +51,10 @@ class ReasoningTests(unittest.TestCase):
         index = section_index()
         self.assertEqual([entry["section"] for entry in index[:-1]], [str(n) for n in range(1, 171)])
         self.assertEqual(index[-1]["section"], "Schedule")
-        self.assertEqual(index[8]["formalized_subsections"], ["9(1)"])
-        self.assertTrue(all(entry["coverage"] == "indexed_only" for entry in index if entry["section"] not in ("9", "17", "22")))
+        self.assertEqual(index[8]["formalized_subsections"], ["9(1)", "9(3)", "9(5)", "9(6)"])
+        self.assertTrue(all(entry["coverage"] == "indexed_only" for entry in index if entry["section"] not in tuple(map(str, range(1, 10))) + ("17", "22")))
+        for section in map(str, range(2, 9)):
+            self.assertEqual(index[int(section)-1]["coverage"], "partial_formalization")
 
     def test_additional_issue_spotting_rules(self):
         result = analyze({"meaning_not_certain": True, "meaning_not_capable_of_being_made_certain": None}, section="22")
@@ -63,6 +72,79 @@ class ReasoningTests(unittest.TestCase):
         for bad in ({"capacity": 1}, {"capacity": "false"}, {"typo": True}, []):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 analyze(bad)
+
+
+class CommunicationTests(unittest.TestCase):
+    def test_three_valued_logic(self):
+        for a, b, and_result, or_result in [
+            (True, True, True, True), (True, False, False, True),
+            (True, None, None, True), (False, False, False, False),
+            (False, None, False, None), (None, None, None, None),
+        ]:
+            with self.subTest(a=a, b=b):
+                facts = {"a": a, "b": b}
+                self.assertIs(evaluate_condition({"all": ["a", "b"]}, facts), and_result)
+                self.assertIs(evaluate_condition({"any": ["a", "b"]}, facts), or_result)
+
+    def test_every_communication_condition_references_declared_fields(self):
+        def leaves(expr):
+            if isinstance(expr, str):
+                return {expr}
+            return set().union(*(leaves(item) for item in next(iter(expr.values()))))
+        rules = available_rules()
+        for name, rule in rules.items():
+            if "condition" not in rule:
+                continue
+            with self.subTest(name=name):
+                self.assertEqual(leaves(rule["condition"]), set(rule["elements"]))
+                self.assertEqual(analyze({}, section=name)["condition_indicator"], "unknown")
+                # Every fact must be a bool or null, never an inferred finding.
+                key = next(iter(rule["elements"]))
+                with self.assertRaises(ValueError):
+                    analyze({key: 1}, section=name)
+
+    def test_offer_communication_alternatives(self):
+        base = {"offeror_act_or_omission": True, "intended_to_communicate_offer": False}
+        self.assertEqual(analyze(base, section="2(1)")["condition_indicator"], "unknown")
+        self.assertEqual(analyze({**base, "effect_of_communicating_offer": True}, section="2(1)")["condition_indicator"], "asserted_match")
+        self.assertEqual(analyze({**base, "effect_of_communicating_offer": False}, section="2(1)")["condition_indicator"], "not_matched")
+
+    def test_timing_and_party_specific_acceptance(self):
+        facts = {"acceptance_in_transmission_to_offeror": True, "acceptance_outside_acceptor_power": None}
+        self.assertEqual(analyze(facts, section="3(2)(a)")["condition_indicator"], "unknown")
+        facts["acceptance_outside_acceptor_power"] = True
+        self.assertEqual(analyze(facts, section="3(2)(a)")["condition_indicator"], "asserted_match")
+        with self.assertRaises(ValueError):
+            analyze(facts, section="3(2)(b)")
+
+    def test_lapse_and_prescribed_manner(self):
+        result = analyze({"no_time_prescribed": True, "reasonable_time_lapsed": True, "no_acceptance_communicated": True}, section="5(b)")
+        self.assertEqual(result["condition_indicator"], "asserted_match")
+        with self.assertRaises(ValueError):
+            analyze({"no_time_prescribed": True, "prescribed_time_lapsed": True}, section="5(b)")
+        with self.assertRaises(ValueError):
+            analyze({"no_manner_prescribed": True, "manner_prescribed": True}, section="6(1)")
+        result = analyze({"manner_prescribed": True, "acceptance_not_in_prescribed_manner": True,
+                          "within_reasonable_time_after_communication": True}, section="6(2)")
+        self.assertEqual(result["condition_indicator"], "asserted_match")
+        self.assertIn("may demand", result["rule"]["possible_consequence"])
+
+    def test_section_nine_writing_not_a_validity_finding(self):
+        result = analyze({"contract_of_guarantee": True, "contract_of_indemnity": None}, section="9(6)")
+        self.assertEqual(result["condition_indicator"], "asserted_match")
+        self.assertIn("not determined", result["summary"])
+        result = analyze({"subject_matter_exceeds_25_currency_points": None}, section="9(5)")
+        self.assertEqual(result["condition_indicator"], "unknown")
+        result = analyze({"in_form_of_data_message": True, "accessible_for_subsequent_reference": True,
+                          "otherwise_in_words": False}, section="9(3)")
+        self.assertEqual(result["condition_indicator"], "not_matched")
+        self.assertIn("other forms of writing", result["rule"]["limitations"])
+
+    def test_communication_cases_allow_nested_subsection_ids(self):
+        case = dict(sample_case("nested"), statute_version_date="2023-12-31", sections=["3(2)(a)"])
+        self.assertEqual(validate_case(case)["sections"], ["3(2)(a)"])
+        self.assertEqual(len(cases_for_section([case], "2023-12-31", "3(2)(a)")), 1)
+        self.assertEqual(cases_for_section([case], "2023-12-31", "3(2)"), [])
 
 
 class CorpusTests(unittest.TestCase):
@@ -125,6 +207,21 @@ class CLITests(unittest.TestCase):
             self.assertIn("--allow-send-data", denied.stderr)
             missing = run("analyze", "--facts", str(base / "facts.json"), "--cases", str(base / "missing.json"))
             self.assertEqual(missing.returncode, 2)
+
+    def test_discovery_and_new_cli_checklist(self):
+        def run(*args):
+            return subprocess.run([sys.executable, "-m", "contract_reasoner", *args], text=True, capture_output=True)
+        discovered = run("rules", "--rule", "2(1)")
+        self.assertEqual(discovered.returncode, 0, discovered.stderr)
+        self.assertIn("offeror_act_or_omission", json.loads(discovered.stdout)["rules"]["2(1)"]["elements"])
+        definitions = run("definitions", "--term", "acceptance")
+        self.assertEqual(definitions.returncode, 0, definitions.stderr)
+        self.assertEqual(json.loads(definitions.stdout)["definitions"]["acceptance"]["section"], "1")
+        example = run("analyze", "--rule", "2(1)", "--facts", "examples/offer-communication-facts.json")
+        self.assertEqual(example.returncode, 0, example.stderr)
+        self.assertEqual(json.loads(example.stdout)["condition_indicator"], "asserted_match")
+        missing = run("rules", "--rule", "8(1)")
+        self.assertEqual(missing.returncode, 2)
 
     def test_llm_adapter_mock(self):
         class Response:

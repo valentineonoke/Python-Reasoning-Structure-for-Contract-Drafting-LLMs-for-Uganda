@@ -8,7 +8,8 @@ from urllib.error import URLError
 from .cases import import_cases, load_cases, retrieve, cases_for_section
 from .coverage import section_index
 from .llm import generate
-from .reasoning import analyze
+from .reasoning import analyze, available_rules
+from .statute import DEFINITIONS, DEFINITIONS_2023
 
 
 def read_json(path):
@@ -26,6 +27,12 @@ def main(argv=None):
     imp.add_argument("--cases", required=True, help="local corpus JSON path")
     coverage = sub.add_parser("coverage", help="list the 2023 section inventory and formalization status")
     coverage.add_argument("--section", help="section number or Schedule")
+    definitions = sub.add_parser("definitions", help="list unreviewed paraphrases of interpretation terms")
+    definitions.add_argument("--version", choices=("2010-05-28", "2023-12-31"), default="2023-12-31")
+    definitions.add_argument("--term", help="show one exact definition term")
+    rules = sub.add_parser("rules", help="inspect implemented checklists and their required fact fields")
+    rules.add_argument("--version", choices=("2010-05-28", "2023-12-31"), default="2023-12-31")
+    rules.add_argument("--rule", help="show one exact provision identifier")
     search = sub.add_parser("search-cases", help="search reviewed cases linked to a specific edition and section")
     search.add_argument("--cases", required=True)
     search.add_argument("--version", required=True, choices=("2010-05-28", "2023-12-31"))
@@ -34,7 +41,7 @@ def main(argv=None):
     search.add_argument("--limit", type=int, default=5)
     ana = sub.add_parser("analyze", help="check modeled elements and retrieve similar reviewed cases")
     ana.add_argument("--version", choices=("2010-05-28", "2023-12-31"), default="2023-12-31")
-    ana.add_argument("--rule", help="modeled section: 9(1), 17 or 22 (2023); 10(1) (2010)")
+    ana.add_argument("--rule", help="exact modeled provision ID; use the rules command to list them")
     ana.add_argument("--facts", required=True, help="JSON object containing true/false/null element assertions")
     ana.add_argument("--query", default="", help="case search query; can contain sensitive facts")
     ana.add_argument("--cases", help="local corpus JSON path")
@@ -52,7 +59,21 @@ def main(argv=None):
                 entries = [entry for entry in entries if entry["section"] == args.section]
                 if not entries:
                     raise ValueError("section not found in 2023 inventory")
-            print(json.dumps({"notice": "Section inventory only; indexed sections are not executable rules and subsections are not inventoried.", "sections": entries}, indent=2))
+            print(json.dumps({"notice": "Section inventory only; indexed-only sections have no executable checklists. Partial formalization does not imply full section coverage.", "sections": entries}, indent=2))
+        elif args.command == "definitions":
+            terms = DEFINITIONS_2023 if args.version == "2023-12-31" else DEFINITIONS
+            if args.term:
+                if args.term not in terms:
+                    raise ValueError("definition not found for this version")
+                terms = {args.term: terms[args.term]}
+            print(json.dumps({"version": args.version, "notice": "Paraphrases only; definitions apply unless context otherwise requires. Consult and verify the applicable Act.", "definitions": terms}, indent=2, ensure_ascii=False))
+        elif args.command == "rules":
+            available = available_rules(args.version)
+            if args.rule:
+                if args.rule not in available:
+                    raise ValueError("no executable checklist for that section in this version")
+                available = {args.rule: available[args.rule]}
+            print(json.dumps({"version": args.version, "rules": available}, indent=2, ensure_ascii=False))
         elif args.command == "search-cases":
             if not Path(args.cases).is_file():
                 raise ValueError(f"case corpus does not exist: {args.cases}")

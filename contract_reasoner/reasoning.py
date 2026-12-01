@@ -1,11 +1,36 @@
 """Three-valued statutory element checks; never decides a legal outcome."""
 from .statute import ACT, DEFINITIONS, RULES, ACT_2023, RULE_2023, DEFINITIONS_2023, ADDITIONAL_RULES_2023
+from .communication import RULES as COMMUNICATION_RULES
+from .formation import RULES as FORMATION_RULES
+
+
+def evaluate_condition(condition, facts):
+    """Evaluate a rule expression with three-valued AND/OR, without guessing."""
+    if isinstance(condition, str):
+        return facts.get(condition)
+    if not isinstance(condition, dict) or len(condition) != 1:
+        raise ValueError("invalid rule condition")
+    operator, children = next(iter(condition.items()))
+    if operator not in ("all", "any") or not isinstance(children, list) or not children:
+        raise ValueError("invalid rule condition")
+    values = [evaluate_condition(child, facts) for child in children]
+    if operator == "all":
+        return False if False in values else None if None in values else True
+    return True if True in values else None if None in values else False
+
+
+def available_rules(version_date="2023-12-31"):
+    if version_date == "2023-12-31":
+        return {"9(1)": RULE_2023, **ADDITIONAL_RULES_2023, **COMMUNICATION_RULES, **FORMATION_RULES}
+    if version_date == "2010-05-28":
+        return RULES
+    raise ValueError("unsupported statute version")
 
 
 def analyze(facts, version_date="2023-12-31", section=None):
     if version_date == "2023-12-31":
         act, definitions = ACT_2023, DEFINITIONS_2023
-        available = {"9(1)": RULE_2023, **ADDITIONAL_RULES_2023}
+        available = available_rules(version_date)
         section = section or "9(1)"
         if section not in available:
             raise ValueError("no executable checklist for that section in this version")
@@ -29,7 +54,19 @@ def analyze(facts, version_date="2023-12-31", section=None):
             raise ValueError(f"{key} must be true, false, or null")
         checks.append({"key": key, "element": label, "value": value,
                        "status": "asserted" if value is True else "disputed_or_absent" if value is False else "unknown"})
-    if rule["section"] in ("17", "22"):
+    for pair in rule.get("conflicts", []):
+        if all(facts.get(key) is True for key in pair):
+            raise ValueError("conflicting fact assertions: " + ", ".join(pair))
+    indicator = None
+    if "condition" in rule:
+        value = evaluate_condition(rule["condition"], facts)
+        indicator = "asserted_match" if value is True else "not_matched" if value is False else "unknown"
+        summary = {
+            True: "The modeled condition matches the user's assertions; the legal consequence is not determined.",
+            False: "The modeled condition does not match the user's assertions; the legal consequence is not determined.",
+            None: "Insufficient information to assess the modeled condition; the legal consequence is not determined.",
+        }[value]
+    elif rule["section"] in ("17", "22"):
         if any(c["value"] is False for c in checks):
             summary = "At least one issue-spotting condition is reported absent or disputed; no legal conclusion is made."
         elif any(c["value"] is None for c in checks):
@@ -43,5 +80,5 @@ def analyze(facts, version_date="2023-12-31", section=None):
     else:
         summary = "All modeled elements were asserted, not independently verified; this is not a validity determination."
     return {"act": act, "rule": rule, "definitions": definitions,
-            "checks": checks, "summary": summary,
+            "checks": checks, "condition_indicator": indicator, "summary": summary,
             "disclaimer": "Research prototype, not legal advice. Consult a qualified Ugandan lawyer and verify all authorities and their current treatment."}
