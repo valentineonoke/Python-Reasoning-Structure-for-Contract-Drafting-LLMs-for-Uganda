@@ -45,11 +45,12 @@ RULES = {
         "The subsection addresses acts necessary to carry on the business or usually done in conducting it.",
         "Authority, necessity and usual practice require review; the model does not determine legality or other limitations."),
     "123": rule("123", "Agency authority in emergency", {
+        "actor_is_agent_of_principal": "The actor is an agent of the principal",
         "emergency_exists": "There is an emergency",
         "act_for_purpose_of_protecting_principal_from_loss": "The act is for the purpose of protecting the principal from loss",
         "act_would_be_done_by_ordinarily_prudent_person_in_similar_circumstances": "A person of ordinary prudence would do the act in similar circumstances",
-    }, all_("emergency_exists", "act_for_purpose_of_protecting_principal_from_loss", "act_would_be_done_by_ordinarily_prudent_person_in_similar_circumstances"),
-        "The provision addresses an agent's authority in an emergency in the stated circumstances.", "Emergency, purpose and the prudent-person comparison require review."),
+    }, all_("actor_is_agent_of_principal", "emergency_exists", "act_for_purpose_of_protecting_principal_from_loss", "act_would_be_done_by_ordinarily_prudent_person_in_similar_circumstances"),
+        "The provision addresses an agent's authority in an emergency in the stated circumstances.", "Agency, emergency, purpose and the prudent-person comparison require review; the definition checklist does not automatically supply agency status."),
     "124(1)": rule("124(1)", "Personal undertaking and employment of another", {
         "agent_expressly_or_impliedly_undertook_act_personally": "The agent expressly or impliedly undertook to perform the act personally",
         "agent_employs_another_to_perform_act": "The agent employs another to perform the act",
@@ -97,7 +98,7 @@ RULES = {
         "agent_named_person_to_act_for_principal": "The agent named a person to act for the principal",
         "part_of_agency_business_entrusted_to_named_person": "A part of the agency business was entrusted to the named person",
     }, all_("agent_has_express_or_implied_authority_to_name_person", "agent_named_person_to_act_for_principal", "part_of_agency_business_entrusted_to_named_person"),
-        "The provision addresses the named person's status as agent, not sub-agent, for the entrusted part of the business.", "Authority and the entrusted business require review."),
+        "The provision addresses the named person's status as not a sub-agent of the principal but an agent for the entrusted part of the agency business.", "The source says 'not a sub-agent of the principal'; the relationship to the appointing agent, authority and the entrusted business require review."),
     "128": rule("128", "Selection of another agent with ordinary prudence", {
         "agent_selects_another_agent_for_principal": "The agent selects another agent for the principal",
         "agent_exercised_ordinary_prudence_in_selection": "The agent exercised the discretion an ordinarily prudent person would in a similar case",
@@ -110,7 +111,7 @@ RULES = {
         "act_done_without_other_person_authority": "The act was done without that other person's authority",
     }, all_("act_done_by_person_on_behalf_of_another", any_("act_done_without_other_person_knowledge", "act_done_without_other_person_authority")),
         "The subsection addresses the person on whose behalf the act was done ratifying or disowning it.",
-        "Knowledge, authority and the validity and effects of ratification require review under sections 129–133."),
+        "The source's 'without the knowledge or authority' wording is modeled as alternative assertions; its construction requires legal review. Knowledge, authority and the validity and effects of ratification require review under sections 129–133."),
     "129(2)": rule("129(2)", "Effect of ratification", {
         "person_ratified_act_done_on_their_behalf": "The person on whose behalf the act was done ratified it",
     }, "person_ratified_act_done_on_their_behalf", "The subsection addresses effects as if the act had been performed under that person's authority.",
@@ -137,8 +138,8 @@ RULES = {
         "act_if_authorised_would_terminate_third_person_right_to_interest": "If authorised the act would have the effect of terminating a third person's right to interest",
         "ratification_of_act_in_question": "Ratification of the act is in question",
     }, all_("act_done_on_behalf_of_person_without_authority", any_("act_if_authorised_would_subject_third_person_to_damages", "act_if_authorised_would_terminate_third_person_right_to_interest"), "ratification_of_act_in_question"),
-        "The provision addresses whether ratification may make the act have the specified effect on a third person.",
-        "The 2023 source says 'right to interest'; its meaning and the third person's position require legal review."),
+        "The provision states that ratification shall not make the act have either specified effect on a third person in the stated circumstances.",
+        "The 2023 source says 'right to interest'; its meaning and the third person's position require legal review. The checklist does not determine valid ratification or rights."),
     "134": rule("134", "Events terminating agency", {
         "agency_exists": "An agency exists",
         "principal_revokes_authority": "The principal revokes authority",
@@ -235,4 +236,19 @@ RULES["139"]["branches"] = [
      "source_effect_if_applicable": "The provision addresses the revoking or renouncing party giving reasonable notice to the other party."},
     {"id": "damage_suffered", "condition": all_("party_revokes_or_renounces_agency", "other_party_suffered_damage"),
      "source_effect_if_applicable": "The provision addresses making good any damage suffered; the requisite connection and scope require review."},
+]
+
+RULES["121(2)"]["branches"] = [
+    {"id": "express_authority", "condition": "authority_given_by_spoken_or_written_words",
+     "source_effect_if_applicable": "The subsection describes express authority as authority given by spoken or written words."},
+    {"id": "implied_authority", "condition": "authority_to_be_inferred_from_circumstances",
+     "source_effect_if_applicable": "The subsection describes implied authority as authority to be inferred from the circumstances of the case."},
+]
+RULES["133"]["branches"] = [
+    {"id": "third_person_damages",
+     "condition": all_("act_done_on_behalf_of_person_without_authority", "ratification_of_act_in_question", "act_if_authorised_would_subject_third_person_to_damages"),
+     "source_effect_if_applicable": "The provision states that ratification shall not make the act have the specified effect of subjecting a third person to damages."},
+    {"id": "third_person_right_to_interest",
+     "condition": all_("act_done_on_behalf_of_person_without_authority", "ratification_of_act_in_question", "act_if_authorised_would_terminate_third_person_right_to_interest"),
+     "source_effect_if_applicable": "The provision states that ratification shall not make the act have the specified effect of terminating a third person's right to interest; the source wording requires interpretation."},
 ]
