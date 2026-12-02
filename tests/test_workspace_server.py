@@ -7,6 +7,7 @@ import time
 import unittest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+from unittest.mock import patch
 
 from contract_reasoner import workspace_server as ws
 
@@ -155,6 +156,21 @@ class WorkspaceServerTests(unittest.TestCase):
         self.assertNotIn('SECRET', json.dumps(ws.summarize_local_audit(result)))
         result['tasks_failed'] = True
         self.assertIsNone(ws.summarize_local_audit(result))
+
+    def test_provider_readiness_is_syntax_only_and_never_reveals_values(self):
+        cases = [({}, 'missing_endpoint_and_model'),
+                 ({'AUTO_CONTINUE_ENDPOINT': 'https://example.org/private'}, 'missing_model'),
+                 ({'AUTO_CONTINUE_MODEL': 'secret-model'}, 'missing_endpoint'),
+                 ({'AUTO_CONTINUE_ENDPOINT': 'http://example.org/private', 'AUTO_CONTINUE_MODEL': 'secret-model'}, 'invalid'),
+                 ({'AUTO_CONTINUE_ENDPOINT': 'https://example.org/private', 'AUTO_CONTINUE_MODEL': 'secret-model',
+                   'LLM_API_KEY': 'secret-key'}, 'configured_unverified')]
+        for environ, expected in cases:
+            with self.subTest(expected=expected), patch.dict(ws.os.environ, environ, clear=True):
+                snapshot = self.runner().snapshot()
+                self.assertEqual(snapshot['provider_configuration'], expected)
+                self.assertNotIn('secret-model', json.dumps(snapshot))
+                self.assertNotIn('secret-key', json.dumps(snapshot))
+                self.assertNotIn('example.org/private', json.dumps(snapshot))
 
     def test_queue_summary_is_a_whitelist(self):
         result = {'schema': 'contract-act-workforce-queue-v1', 'requests_attempted': 1,

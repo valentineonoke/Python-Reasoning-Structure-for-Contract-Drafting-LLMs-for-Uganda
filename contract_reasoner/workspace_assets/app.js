@@ -101,6 +101,17 @@ function render(data) {
     banner.textContent = 'A draft task needs attention. Later Acts stay paused; inspect the local queue and retry failures explicitly after correcting the cause.';
     banner.classList.remove('hidden');
   } else { banner.classList.add('hidden'); }
+  const enabled = acts.filter(act => act.enabled).length;
+  const catalogStatus = !data.catalog || data.catalog.state !== 'available' ? 'Unavailable or invalid' :
+    enabled ? `${enabled} enabled · validation occurs in runner` : 'No enabled Acts';
+  const providerStatus = {
+    missing_endpoint_and_model: 'Endpoint and model missing',
+    missing_endpoint: 'Endpoint missing', missing_model: 'Model missing',
+    invalid: 'Invalid endpoint or model', configured_unverified: 'Configured · not connection-tested'
+  };
+  setText('readiness-catalog', catalogStatus);
+  setText('readiness-provider', providerStatus[data.provider_configuration] || 'Unavailable');
+  setText('readiness-send', sending ? 'Enabled · permissions required' : 'Disabled · plan only');
   const audit = data.local_audit || {};
   const summary = audit.summary;
   setText('audit-status', ({pending: 'Waiting', running: 'Running', complete: 'Complete', error: 'Needs attention'})[audit.phase] || 'Unavailable');

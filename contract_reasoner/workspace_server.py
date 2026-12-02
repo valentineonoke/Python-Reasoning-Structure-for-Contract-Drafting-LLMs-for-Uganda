@@ -16,6 +16,7 @@ import threading
 from urllib.parse import urlsplit
 
 from .act_workforce import MAX_CATALOG_BYTES, MAX_REQUESTS, MAX_WORKERS, ROLES
+from .auto_continue import validate_endpoint
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ASSETS = Path(__file__).resolve().parent / "workspace_assets"
@@ -50,6 +51,23 @@ def catalog_preview(path):
         return {"state": "available", "acts": acts}
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         return {"state": "unreadable", "acts": []}
+
+
+def provider_configuration_status(environ):
+    """Report presence and syntax only; never reveal or contact the provider."""
+    endpoint = environ.get("AUTO_CONTINUE_ENDPOINT", "")
+    model = environ.get("AUTO_CONTINUE_MODEL", "")
+    if not endpoint and not model:
+        return "missing_endpoint_and_model"
+    if not endpoint:
+        return "missing_endpoint"
+    if not model:
+        return "missing_model"
+    try:
+        validate_endpoint(endpoint, model)
+    except (ValueError, TypeError):
+        return "invalid"
+    return "configured_unverified"
 
 
 def summarize_queue(result):
@@ -208,7 +226,7 @@ class AutoRunner:
             state = dict(self.state)
         state.update(workers_limit=self.workers, max_requests=self.max_requests, poll_seconds=self.poll,
                      sending_enabled=self.allow_send_data, roles=list(ROLES), catalog=catalog_preview(self.catalog),
-                     notice=NOTICE)
+                     provider_configuration=provider_configuration_status(os.environ), notice=NOTICE)
         return state
 
 
