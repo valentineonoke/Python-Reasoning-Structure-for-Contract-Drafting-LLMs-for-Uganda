@@ -11,11 +11,12 @@ RULES = {
         "loss_suffered": "A loss was suffered",
         "profit_accrued": "A profit accrued",
     }, all_("agent_acted_contrary_to_144_1", any_("loss_suffered", "profit_accrued")),
-        "The subsection addresses making good loss to the principal or accounting for profit in the specified circumstances.", "The subsection's underlying duty, connection, loss and profit require review; no amount is computed."),
+        "The subsection addresses making good loss to the principal or accounting for profit in the specified circumstances.", "The source joins the loss and profit wording with 'and'; the relationship between the conditions and effects requires review. These are separate issues, not a determination that either effect applies independently. The underlying duty, connection, loss and profit require review; no amount is computed."),
     "145(1)": rule("145(1)", "Agent's diligence and skill", {
         "agent_conducts_agency_business": "The agent conducts the agency business",
+        "principal_has_notice_of_agent_lack_of_skill": "The principal has notice of the agent's lack of skill",
     }, "agent_conducts_agency_business", "The subsection addresses reasonable diligence and the skill generally possessed in similar business, with a qualification where the principal has notice of the agent's lack of skill.",
-        "The notice qualification and its scope, diligence and applicable skill require review; neither lack of notice nor breach is inferred."),
+        "The notice qualification and its scope, diligence and applicable skill require review; neither notice nor lack of notice, compliance or breach is inferred. The skill issue does not decide whether the notice qualification applies."),
     "145(2)": rule("145(2)", "Direct and remote consequences of agent's conduct", {
         "agent_neglect_lack_of_skill_or_misconduct": "The agent's own neglect, lack of skill or misconduct occurred",
         "direct_consequence_to_principal": "The principal suffered a direct consequence of that conduct",
@@ -37,7 +38,7 @@ RULES = {
         "agent_dishonestly_concealed_material_fact": "A material fact was dishonestly concealed from the principal by the agent",
         "agent_dealing_unfavourable_to_principal": "The agent's dealing was unfavourable to the principal",
     }, all_("agent_dealt_on_own_account_in_agency_business", "agent_did_not_obtain_principal_consent", "agent_did_not_acquaint_principal_with_all_known_material_circumstances", any_("agent_dishonestly_concealed_material_fact", "agent_dealing_unfavourable_to_principal")),
-        "The provision addresses the principal's option to repudiate the transaction in the stated circumstances.", "Consent, disclosure, dishonesty or unfavourable dealing, and election require independent review."),
+        "The provision addresses the principal's option to repudiate the transaction in the stated circumstances.", "The introductory wording joins absence of consent and failure to acquaint the principal with known material circumstances using 'and'; its interpretation requires review. Consent, disclosure, dishonesty or unfavourable dealing, and election require independent review; the indicators do not decide repudiation."),
     "149": rule("149", "Principal's claim to benefit from agent's dealing", {
         "agent_dealt_in_agency_business": "The agent dealt in the agency business",
         "principal_lacked_knowledge": "The principal lacked knowledge of the dealing",
@@ -222,6 +223,14 @@ RULES["144(2)"]["branches"] = [
     {"id": "profit", "condition": all_("agent_acted_contrary_to_144_1", "profit_accrued"),
      "source_effect_if_applicable": "The subsection addresses the agent accounting for accrued profit."},
 ]
+RULES["145(1)"]["branches"] = [
+    {"id": "reasonable_diligence_issue", "condition": "agent_conducts_agency_business",
+     "source_effect_if_applicable": "The subsection addresses reasonable diligence; the scope of the notice qualification requires review."},
+    {"id": "similar_business_skill_issue", "condition": "agent_conducts_agency_business",
+     "source_effect_if_applicable": "The subsection addresses the skill generally possessed in similar business, subject to the source's notice qualification."},
+    {"id": "notice_qualification_issue", "condition": all_("agent_conducts_agency_business", "principal_has_notice_of_agent_lack_of_skill"),
+     "source_effect_if_applicable": "The subsection refers to the principal having notice of the agent's lack of skill; the scope and effect of that qualification require review."},
+]
 RULES["145(2)"]["branches"] = [
     {"id": "direct_consequence", "condition": all_("agent_neglect_lack_of_skill_or_misconduct", "direct_consequence_to_principal"),
      "source_effect_if_applicable": "The subsection addresses compensation for direct consequences of the agent's own neglect, lack of skill or misconduct."},
@@ -235,6 +244,14 @@ RULES["165"]["branches"] = [
      "source_effect_if_applicable": "The provision addresses not subsequently holding the principal liable when the principal was induced to act on the stated belief."},
 ]
 
+RULES["148"]["branches"] = [
+    {"id": "dishonest_concealment_issue",
+     "condition": all_("agent_dealt_on_own_account_in_agency_business", "agent_did_not_obtain_principal_consent", "agent_did_not_acquaint_principal_with_all_known_material_circumstances", "agent_dishonestly_concealed_material_fact"),
+     "source_effect_if_applicable": "The provision addresses a possible principal's option to repudiate where a material fact was dishonestly concealed, subject to the introductory requirements and their interpretation."},
+    {"id": "unfavourable_dealing_issue",
+     "condition": all_("agent_dealt_on_own_account_in_agency_business", "agent_did_not_obtain_principal_consent", "agent_did_not_acquaint_principal_with_all_known_material_circumstances", "agent_dealing_unfavourable_to_principal"),
+     "source_effect_if_applicable": "The provision addresses a possible principal's option to repudiate where the dealing is unfavourable, subject to the introductory requirements and their interpretation."},
+]
 RULES["150(1)"]["branches"] = [
     {"id": "advances",
      "condition": all_("agent_received_sums_on_principal_account_in_agency_business", "sum_due_to_agent_for_advances"),

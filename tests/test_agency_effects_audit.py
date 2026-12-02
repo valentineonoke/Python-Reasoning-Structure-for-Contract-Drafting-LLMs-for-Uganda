@@ -30,6 +30,49 @@ class AgencyEffectsAuditTests(unittest.TestCase):
                 self.assertIn("not determined", report["summary"])
         self.assertIn("does not expressly make making good damage conditional", available_rules()["139"]["limitations"])
 
+    def test_diligence_skill_and_notice_are_contextual_issues(self):
+        labels = {True: "asserted_match", False: "not_matched", None: "unknown"}
+        for business, notice in itertools.product((True, False, None), repeat=2):
+            facts = {"agent_conducts_agency_business": business,
+                     "principal_has_notice_of_agent_lack_of_skill": notice}
+            report, branches = self.branch_map("145(1)", facts)
+            combined = False if business is False or notice is False else None if business is None or notice is None else True
+            with self.subTest(facts=facts):
+                self.assertEqual(report["condition_indicator"], labels[business])
+                self.assertEqual(branches["reasonable_diligence_issue"]["indicator"], labels[business])
+                self.assertEqual(branches["similar_business_skill_issue"]["indicator"], labels[business])
+                self.assertEqual(branches["notice_qualification_issue"]["indicator"], labels[combined])
+                self.assertIn("does not decide", report["rule"]["limitations"])
+                self.assertIn("scope and effect", branches["notice_qualification_issue"]["source_effect_if_applicable"])
+        report, branches = self.branch_map("145(1)", {"agent_conducts_agency_business": True})
+        self.assertEqual(branches["notice_qualification_issue"]["indicator"], "unknown")
+        self.assertEqual(report["condition_indicator"], "asserted_match")
+
+    def test_repudiation_issues_keep_common_qualifications(self):
+        keys = ("agent_dealt_on_own_account_in_agency_business", "agent_did_not_obtain_principal_consent",
+                "agent_did_not_acquaint_principal_with_all_known_material_circumstances",
+                "agent_dishonestly_concealed_material_fact", "agent_dealing_unfavourable_to_principal")
+        labels = {True: "asserted_match", False: "not_matched", None: "unknown"}
+        def all3(values):
+            return False if False in values else None if None in values else True
+        def any3(values):
+            return True if True in values else None if None in values else False
+        for values in itertools.product((True, False, None), repeat=5):
+            facts = dict(zip(keys, values))
+            report, branches = self.branch_map("148", facts)
+            common = values[:3]
+            with self.subTest(values=values):
+                self.assertEqual(report["condition_indicator"], labels[all3((*common, any3(values[3:])))])
+                self.assertEqual(branches["dishonest_concealment_issue"]["indicator"], labels[all3((*common, values[3]))])
+                self.assertEqual(branches["unfavourable_dealing_issue"]["indicator"], labels[all3((*common, values[4]))])
+                self.assertIn("introductory requirements", branches["dishonest_concealment_issue"]["source_effect_if_applicable"])
+                self.assertIn("do not decide repudiation", report["rule"]["limitations"])
+
+    def test_loss_profit_joined_wording_is_flagged(self):
+        rule = available_rules()["144(2)"]
+        self.assertIn("relationship between the conditions and effects requires review", rule["limitations"])
+        self.assertIn("not a determination", rule["limitations"])
+
     def test_retention_categories_are_separate_not_deductions(self):
         base = {"agent_received_sums_on_principal_account_in_agency_business": True,
                 "sum_due_to_agent_for_advances": False, "sum_due_to_agent_for_expenses": True}
