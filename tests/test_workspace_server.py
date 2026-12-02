@@ -43,6 +43,10 @@ class WorkspaceServerTests(unittest.TestCase):
         self.assertFalse(snapshot['sending_enabled'])
         self.assertEqual(snapshot['queue']['requests_attempted'], 0)
         self.assertEqual(snapshot['queue']['acts'], [])
+        self.assertEqual(snapshot['local_audit']['phase'], 'complete')
+        self.assertEqual(snapshot['local_audit']['summary']['tasks_completed'], 855)
+        self.assertEqual(snapshot['local_audit']['summary']['tasks_failed'], 0)
+        self.assertNotIn('sections', snapshot['local_audit']['summary'])
         self.assertEqual(snapshot['workers_limit'], 200)
         self.assertEqual(len(snapshot['roles']), 6)
         self.assertEqual(len(snapshot['catalog']['acts']), 2)
@@ -142,6 +146,15 @@ class WorkspaceServerTests(unittest.TestCase):
         with self.assertRaises(HTTPError) as error:
             urlopen(Request(base + '/api/status', method='POST', data=b'{}'))
         self.assertEqual(error.exception.code, 405)
+
+    def test_local_summary_is_a_whitelist(self):
+        result = {'schema': 'contract-local-audit-v1', 'tasks_attempted': 1, 'tasks_completed': 1,
+                  'tasks_failed': 0, 'sections_indexed': 1, 'referenced_registered_rules': 1,
+                  'referenced_registered_definitions': 0, 'indexed_only_provisions': 0,
+                  'paraphrased_only_terms': 0, 'findings_count': 0, 'scope': 'SECRET', 'sections': ['SECRET']}
+        self.assertNotIn('SECRET', json.dumps(ws.summarize_local_audit(result)))
+        result['tasks_failed'] = True
+        self.assertIsNone(ws.summarize_local_audit(result))
 
     def test_queue_summary_is_a_whitelist(self):
         result = {'schema': 'contract-act-workforce-queue-v1', 'requests_attempted': 1,

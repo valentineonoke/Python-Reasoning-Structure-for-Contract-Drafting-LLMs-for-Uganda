@@ -79,6 +79,21 @@ def summarize_queue(result):
     return {"acts": acts, "requests_attempted": attempts}
 
 
+def summarize_local_audit(result):
+    """Only expose aggregate results from the local software audit."""
+    if not isinstance(result, dict) or result.get("schema") != "contract-local-audit-v1":
+        return None
+    fields = ("tasks_attempted", "tasks_completed", "tasks_failed", "sections_indexed", "referenced_registered_rules",
+              "referenced_registered_definitions", "indexed_only_provisions", "paraphrased_only_terms", "findings_count")
+    summary = {}
+    for field in fields:
+        value = result.get(field)
+        if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 100000:
+            return None
+        summary[field] = value
+    return summary
+
+
 class AutoRunner:
     def __init__(self, catalog, root, output, workers=4, max_requests=20, poll=60, allow_send_data=False):
         if not 1 <= workers <= MAX_WORKERS or not 1 <= max_requests <= MAX_REQUESTS or poll < 60:
@@ -91,7 +106,8 @@ class AutoRunner:
         self.child = None
         self.thread = None
         self.state = {"phase": "starting", "cycles": 0, "started_at": None, "finished_at": None,
-                      "exit_code": None, "queue_fresh": False, "queue": None}
+                      "exit_code": None, "queue_fresh": False, "queue": None,
+                      "local_audit": {"phase": "pending", "finished_at": None, "summary": None}}
 
     def command(self):
         command = [sys.executable, "-m", "contract_reasoner.auto_continue", "workforce",
@@ -101,32 +117,56 @@ class AutoRunner:
             command.append("--allow-send-data")
         return command
 
+    def _run_child(self, command):
+        child = subprocess.Popen(command, cwd=PROJECT_ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        with self.lock:
+            self.child = child
+            should_stop = self.stop_event.is_set()
+        if should_stop and child.poll() is None:
+            try:
+                child.terminate()
+            except ProcessLookupError:
+                pass
+        stdout, _ = child.communicate()
+        with self.lock:
+            self.child = None
+        return child.returncode, stdout
+
     def cycle(self):
         with self.lock:
             self.state.update(phase="running", started_at=now(), queue_fresh=False)
+            self.state["local_audit"] = {"phase": "running", "finished_at": None, "summary": None}
+        try:
+            local_command = [sys.executable, "-m", "contract_reasoner.local_audit", "--output", self.output,
+                             "--workers", str(self.workers)]
+            code, stdout = self._run_child(local_command)
+            try:
+                local = summarize_local_audit(json.loads(stdout.decode("utf-8"))) if code in (0, 1) else None
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                local = None
+            with self.lock:
+                self.state["local_audit"] = {"phase": "complete" if local is not None else "error",
+                                             "finished_at": now(), "summary": local}
+        except OSError:
+            with self.lock:
+                self.state["local_audit"] = {"phase": "error", "finished_at": now(), "summary": None}
+        if self.stop_event.is_set():
+            return
         try:
             # Fresh child imports current code. Output contains queue metadata only;
             # error messages are not forwarded to the browser.
-            child = subprocess.Popen(self.command(), cwd=PROJECT_ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            with self.lock:
-                self.child = child
-                should_stop = self.stop_event.is_set()
-            if should_stop:
-                child.terminate()
-            stdout, _ = child.communicate()
+            code, stdout = self._run_child(self.command())
             try:
-                parsed = summarize_queue(json.loads(stdout.decode("utf-8"))) if child.returncode in (0, 1) else None
+                parsed = summarize_queue(json.loads(stdout.decode("utf-8"))) if code in (0, 1) else None
             except (UnicodeDecodeError, json.JSONDecodeError):
                 parsed = None
             with self.lock:
-                self.child = None
                 self.state.update(phase="waiting" if parsed is not None else "error", cycles=self.state["cycles"] + 1,
-                                  finished_at=now(), exit_code=child.returncode, queue_fresh=parsed is not None)
+                                  finished_at=now(), exit_code=code, queue_fresh=parsed is not None)
                 if parsed is not None:
                     self.state["queue"] = parsed
         except OSError:
             with self.lock:
-                self.child = None
                 self.state.update(phase="error", cycles=self.state["cycles"] + 1,
                                   finished_at=now(), exit_code=None, queue_fresh=False)
 

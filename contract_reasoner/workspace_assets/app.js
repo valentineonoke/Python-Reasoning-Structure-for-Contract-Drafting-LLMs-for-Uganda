@@ -101,6 +101,14 @@ function render(data) {
     banner.textContent = 'A draft task needs attention. Later Acts stay paused; inspect the local queue and retry failures explicitly after correcting the cause.';
     banner.classList.remove('hidden');
   } else { banner.classList.add('hidden'); }
+  const audit = data.local_audit || {};
+  const summary = audit.summary;
+  setText('audit-status', ({pending: 'Waiting', running: 'Running', complete: 'Complete', error: 'Needs attention'})[audit.phase] || 'Unavailable');
+  setText('audit-tasks', summary ? `${summary.tasks_completed} / ${summary.tasks_attempted}` : '—');
+  setText('audit-sections', summary ? String(summary.sections_indexed) : '—');
+  setText('audit-checklists', summary ? `${summary.referenced_registered_rules} rules · ${summary.referenced_registered_definitions} definitions` : '—');
+  setText('audit-findings', summary ? `${summary.findings_count} / ${summary.tasks_failed}` : '—');
+  setText('audit-gaps', summary ? String(summary.paraphrased_only_terms) : '—');
   renderCatalog(data.catalog, queue, !!queue);
   renderRoles(Array.isArray(data.roles) ? data.roles : []);
 }
