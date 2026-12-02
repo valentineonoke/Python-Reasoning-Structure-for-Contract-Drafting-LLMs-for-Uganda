@@ -284,6 +284,6 @@ def analyze_definition(facts, identifier, version_date="2023-12-31"):
         entries.append({"key": key, "element": label, "value": value,
                         "status": "asserted" if value is True else "disputed_or_absent" if value is False else "unknown"})
     result = evaluate_condition(model["condition"], facts)
-    return {"act": ACT_2023, "definition_check": model, "checks": entries,
+    return {"act": deepcopy(ACT_2023), "definition_check": model, "checks": entries,
             "condition_indicator": "asserted_match" if result is True else "not_matched" if result is False else "unknown",
             "notice": "Unreviewed partial definition checklist; assertions are not verified. A not_matched indicator relates only to this modeled condition and does not rule out the definition. No legal consequence is determined. Verify applicable law with a qualified Ugandan lawyer."}

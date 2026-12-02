@@ -38,11 +38,10 @@ RULES = {
         "The checklist does not decide sufficiency or validity; examine writing and other applicable requirements."),
     "70(1)": rule("70(1)", "Extent of guarantor liability", {
         "contract_of_guarantee": "There is a contract of guarantee",
-        "principal_debtor_liable": "The principal debtor is liable",
         "contract_does_not_provide_otherwise": "The contract does not otherwise provide for the extent of liability",
-    }, all_("contract_of_guarantee", "principal_debtor_liable", "contract_does_not_provide_otherwise"),
-        "The subsection addresses liability to the extent of the principal debtor's liability unless otherwise provided by contract.",
-        "Section 70(2) addresses when liability takes effect. Liability and any contrary term are not inferred."),
+    }, all_("contract_of_guarantee", "contract_does_not_provide_otherwise"),
+        "The subsection addresses guarantor liability to the extent of the principal debtor's liability unless otherwise provided by contract.",
+        "The extent of the debtor's liability is not assumed positive, zero, or determined. Section 70(2) addresses when liability takes effect; no amount, valid guarantee or absence of a contrary term is inferred."),
     "70(2)": rule("70(2)", "When guarantor liability takes effect", {
         "contract_of_guarantee": "There is a contract of guarantee",
         "principal_debtor_defaulted": "The principal debtor defaulted",
@@ -68,7 +67,7 @@ RULES = {
         "two_persons_contract_with_another_to_undertake_liability": "Two persons contract with another person to undertake a liability",
         "two_persons_contract_with_each_other_as_to_default_liability": "They also contract with each other that each will be liable to the other person on the other's default",
     }, all_("two_persons_contract_with_another_to_undertake_liability", "two_persons_contract_with_each_other_as_to_default_liability"),
-        "The provision addresses the effect of the second arrangement on liability under the first contract, including where the other person is unaware of it.",
+        "The provision states that the second arrangement does not affect liability under the first contract, including where the other person is unaware of it.",
         "Identify both agreements and their parties; the rule does not establish their validity or other defences."),
     "73": rule("73", "Variance without guarantor consent", {
         "variance_to_principal_debtor_creditor_contract": "The terms of the principal debtor and creditor's contract were varied",
@@ -86,9 +85,9 @@ RULES = {
         "Release, discharge and their legal effect require review; consider related sections and guarantee terms."),
     "75": rule("75", "Compromise, time or agreement not to sue principal debtor", {
         "creditor_and_principal_debtor_contract": "There is a contract between creditor and principal debtor",
-        "creditor_compromises_with_debtor": "The creditor compromises with the principal debtor",
-        "creditor_promises_debtor_time": "The creditor promises to give the principal debtor time",
-        "creditor_promises_not_to_sue_debtor": "The creditor promises not to sue the principal debtor",
+        "creditor_compromises_with_debtor": "Under that contract the creditor compromises with the principal debtor",
+        "creditor_promises_debtor_time": "Under that contract the creditor promises to give the principal debtor time",
+        "creditor_promises_not_to_sue_debtor": "Under that contract the creditor promises not to sue the principal debtor",
         "guarantor_did_not_assent_to_contract": "The guarantor did not assent to that contract",
     }, all_("creditor_and_principal_debtor_contract", any_("creditor_compromises_with_debtor", "creditor_promises_debtor_time", "creditor_promises_not_to_sue_debtor"), "guarantor_did_not_assent_to_contract"),
         "The provision addresses discharge of the guarantor unless they assent to the contract.",
@@ -108,7 +107,7 @@ RULES = {
         "co_guarantors_exist": "There are co-guarantors",
         "creditor_released_one_co_guarantor": "The creditor released one co-guarantor",
     }, all_("co_guarantors_exist", "creditor_released_one_co_guarantor"),
-        "The provision addresses the continuing position of the other guarantor and the released guarantor's responsibility to the other.",
+        "The provision states that releasing one co-guarantor does not discharge the other or free the released co-guarantor from responsibility to the other.",
         "It does not calculate contribution or exclude other grounds of discharge."),
     "79": rule("79", "Creditor conduct impairing guarantor's remedy", {
         "guarantor_eventual_remedy_against_debtor_impaired": "The guarantor's eventual remedy against the principal debtor is impaired",
@@ -144,13 +143,13 @@ RULES = {
         "misrepresentation_made_by_creditor": "The creditor made the misrepresentation",
         "misrepresentation_with_creditor_knowledge_and_assent": "The misrepresentation was made with the creditor's knowledge and assent",
     }, all_("guarantee_obtained_by_misrepresentation", "misrepresentation_concerns_material_part_of_transaction", any_("misrepresentation_made_by_creditor", "misrepresentation_with_creditor_knowledge_and_assent")),
-        "The provision addresses a guarantee obtained by the specified material misrepresentation.",
-        "Obtaining, materiality, knowledge and assent require proof; no invalidity is determined."),
+        "The provision describes a guarantee obtained by the specified material misrepresentation as void.",
+        "Obtaining, materiality, knowledge and assent require proof; no invalidity is determined. Read the definition in section 1, applicable law and the source."),
     "83": rule("83", "Guarantee conditional on co-guarantor joining", {
         "guarantee_given_on_contract_creditor_not_to_act_until_other_joins": "The guarantee was given on a contract that the creditor will not act on it until another person joins as co-guarantor",
         "other_person_did_not_join": "The other person did not join",
     }, all_("guarantee_given_on_contract_creditor_not_to_act_until_other_joins", "other_person_did_not_join"),
-        "The provision addresses validity of that guarantee when the other person does not join.", "The contractual condition and non-joining must be established."),
+        "The provision says that guarantee is not valid when the other person does not join.", "The contractual condition, non-joining and applicable law must be assessed; no invalidity is determined."),
     "84(1)": rule("84(1)", "Implied principal debtor indemnity promise", {
         "contract_of_guarantee": "There is a contract of guarantee",
     }, "contract_of_guarantee", "The subsection addresses an implied promise by the principal debtor to indemnify the guarantor.",
@@ -162,10 +161,9 @@ RULES = {
     "85": rule("85", "Co-guarantors' equal contribution", {
         "co_guarantors_for_same_debt_or_duty": "The persons are co-guarantors for the same debt or duty",
         "no_contract_to_contrary": "There is no contract to the contrary",
-        "whole_or_part_of_debt_unpaid_by_principal_debtor": "The whole or part of the debt remains unpaid by the principal debtor",
-    }, all_("co_guarantors_for_same_debt_or_duty", "no_contract_to_contrary", "whole_or_part_of_debt_unpaid_by_principal_debtor"),
-        "The provision addresses equal shares between co-guarantors, including different contracts and whether or not they know of each other.",
-        "Section 86 concerns different liability limits; no contribution is computed."),
+    }, all_("co_guarantors_for_same_debt_or_duty", "no_contract_to_contrary"),
+        "The provision addresses equal shares of the whole debt or the part remaining unpaid by the principal debtor, including different contracts and whether or not co-guarantors know of each other.",
+        "The model does not require an unpaid-debt assertion as a blanket prerequisite or choose the applicable amount. The source's whole-debt and unpaid-part wording, duty cases, and section 86's different liability limits require review; no contribution is computed."),
     "86": rule("86", "Co-guarantors bound in different sums", {
         "co_guarantors_bound_in_different_sums": "Co-guarantors are bound in different sums",
     }, "co_guarantors_bound_in_different_sums", "The provision addresses equal payment as far as the limits of respective obligations permit.",

@@ -1,4 +1,6 @@
 """Three-valued statutory element checks; never decides a legal outcome."""
+from copy import deepcopy
+
 from .statute import ACT, DEFINITIONS, RULES, ACT_2023, RULE_2023, DEFINITIONS_2023, DEFINITIONS_PART_VIII_2023, DEFINITIONS_PART_IX_2023, DEFINITIONS_PART_X_2023, ADDITIONAL_RULES_2023
 from .communication import RULES as COMMUNICATION_RULES
 from .formation import RULES as FORMATION_RULES
@@ -45,7 +47,7 @@ def available_rules(version_date="2023-12-31"):
             if section in merged:
                 raise ValueError("duplicate modeled provision: " + section)
             suffix = "2023 revised edition" if version_date == "2023-12-31" else "2010 version; historical numbering"
-            merged[section] = {**value, "citation": f"Contracts Act, Cap. 284, s. {section} ({suffix})"}
+            merged[section] = {**deepcopy(value), "citation": f"Contracts Act, Cap. 284, s. {section} ({suffix})"}
     return merged
 
 
@@ -94,6 +96,6 @@ def analyze(facts, version_date="2023-12-31", section=None):
         summary = "Insufficient information to assess all modeled elements."
     else:
         summary = "All modeled elements were asserted, not independently verified; this is not a validity determination."
-    return {"act": act, "rule": rule, "definitions": definitions,
+    return {"act": deepcopy(act), "rule": rule, "definitions": deepcopy(definitions),
             "checks": checks, "condition_indicator": indicator, "summary": summary,
             "disclaimer": "Research prototype, not legal advice. Consult a qualified Ugandan lawyer and verify all authorities and their current treatment."}
