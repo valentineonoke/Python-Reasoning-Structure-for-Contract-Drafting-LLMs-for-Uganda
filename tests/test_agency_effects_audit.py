@@ -1,0 +1,81 @@
+"""Regression tests for partial 2023 agency issue indicators."""
+import itertools
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from contract_reasoner.reasoning import analyze, available_rules
+
+
+class AgencyEffectsAuditTests(unittest.TestCase):
+    @staticmethod
+    def branch_map(section, facts):
+        report = analyze(facts, section=section)
+        return report, {b["id"]: b for b in report["branch_indicators"]}
+
+    def test_notice_and_damage_are_independent_issues(self):
+        for event, damage in itertools.product((True, False, None), repeat=2):
+            facts = {"party_revokes_or_renounces_agency": event, "other_party_suffered_damage": damage}
+            report, branches = self.branch_map("139", facts)
+            indicator = {True: "asserted_match", False: "not_matched", None: "unknown"}
+            expected_damage = False if event is False or damage is False else None if event is None or damage is None else True
+            with self.subTest(facts=facts):
+                self.assertEqual(report["condition_indicator"], indicator[event])
+                self.assertEqual(branches["reasonable_notice"]["indicator"], indicator[event])
+                self.assertEqual(branches["damage_suffered"]["indicator"], indicator[expected_damage])
+                self.assertIn("not verified facts", report["branch_notice"])
+                self.assertIn("not determined", report["summary"])
+        self.assertIn("does not expressly make making good damage conditional", available_rules()["139"]["limitations"])
+
+    def test_retention_categories_are_separate_not_deductions(self):
+        base = {"agent_received_sums_on_principal_account_in_agency_business": True,
+                "sum_due_to_agent_for_advances": False, "sum_due_to_agent_for_expenses": True}
+        report, branches = self.branch_map("150(1)", base)
+        self.assertEqual(report["condition_indicator"], "asserted_match")
+        self.assertEqual({k: v["indicator"] for k, v in branches.items()},
+                         {"advances": "not_matched", "expenses": "asserted_match", "remuneration": "unknown"})
+        self.assertIn("do not decide", report["rule"]["limitations"])
+        self.assertIn("no deduction is computed", report["rule"]["limitations"])
+        _, branches = self.branch_map("150(1)", {**base, "agent_received_sums_on_principal_account_in_agency_business": False})
+        self.assertTrue(all(branch["indicator"] == "not_matched" for branch in branches.values()))
+
+    def test_undisclosed_agency_preserves_both_effects_and_or_wording(self):
+        facts = {"agent_entered_contract_with_person": True,
+                 "person_does_not_know_other_is_agent": False,
+                 "person_has_no_reason_to_believe_other_is_agent": True}
+        report, branches = self.branch_map("162(1)", facts)
+        self.assertEqual(report["condition_indicator"], "asserted_match")
+        self.assertEqual(branches["principal_performance"]["indicator"], "asserted_match")
+        self.assertEqual(branches["other_party_rights"]["indicator"], "asserted_match")
+        self.assertIn("other party", branches["other_party_rights"]["source_effect_if_applicable"])
+        self.assertIn("interpretation", report["rule"]["limitations"])
+        _, branches = self.branch_map("162(1)", {"agent_entered_contract_with_person": True})
+        self.assertTrue(all(branch["indicator"] == "unknown" for branch in branches.values()))
+
+    def test_other_source_qualifications_are_visible(self):
+        self.assertIn("not being entitled", available_rules()["167"]["possible_consequence"])
+        self.assertIn("all categories", available_rules()["154"]["limitations"])
+        self.assertIn("or does not have reason", available_rules()["162(1)"]["limitations"])
+
+    def test_false_agency_requires_contract_performance_context(self):
+        facts = {"person_held_out_as_agent": True, "person_acted_on_own_account_not_as_agent": True}
+        self.assertEqual(analyze(facts, section="167")["condition_indicator"], "unknown")
+        self.assertEqual(analyze({**facts, "performance_of_contract_in_question": False}, section="167")["condition_indicator"], "not_matched")
+        self.assertEqual(analyze({**facts, "performance_of_contract_in_question": True}, section="167")["condition_indicator"], "asserted_match")
+
+    def test_cli_reports_notice_without_inventing_damage(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "facts.json"
+            path.write_text(json.dumps({"party_revokes_or_renounces_agency": True}))
+            proc = subprocess.run([sys.executable, "-m", "contract_reasoner", "analyze", "--rule", "139", "--facts", str(path)], text=True, capture_output=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            report = json.loads(proc.stdout)
+            self.assertEqual({b["id"]: b["indicator"] for b in report["branch_indicators"]},
+                             {"reasonable_notice": "asserted_match", "damage_suffered": "unknown"})
+
+
+if __name__ == "__main__":
+    unittest.main()

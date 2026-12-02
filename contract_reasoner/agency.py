@@ -179,8 +179,9 @@ RULES = {
         "Reasonable cause, contract terms, identity of the responsible party and amount require review."),
     "139": rule("139", "Notice of revocation or renunciation", {
         "party_revokes_or_renounces_agency": "A party revokes or renounces an agency",
-    }, "party_revokes_or_renounces_agency", "The provision addresses reasonable notice to the other party and making good damage suffered.",
-        "The model does not determine notice, damage or the scope of liability; consider section 141."),
+        "other_party_suffered_damage": "The other party to the agency suffered damage",
+    }, "party_revokes_or_renounces_agency", "The provision addresses reasonable notice to the other party and making good any damage suffered.",
+        "The damage branch focuses on damage suffered by the other party; its scope and whether the source covers other damage require review. It does not establish causation, liability or amount. The source does not expressly make making good damage conditional on a failure to give reasonable notice; its scope requires review. Consider section 141."),
     "140": rule("140", "Express or implied revocation or renunciation", {
         "principal_revocation_express_or_implied_by_conduct": "The principal's revocation is express or implied by conduct",
         "agent_renunciation_express_or_implied_by_conduct": "The agent's renunciation is express or implied by conduct",
@@ -227,4 +228,11 @@ RULES["141"]["branches"] = [
      "source_effect_if_applicable": "The provision addresses termination not taking effect before it becomes known to the agent."},
     {"id": "third_party_not_aware", "condition": all_("termination_of_agent_authority", "termination_not_known_to_third_party"),
      "source_effect_if_applicable": "The provision separately addresses termination not taking effect with regard to a third party before it becomes known to that person."},
+]
+
+RULES["139"]["branches"] = [
+    {"id": "reasonable_notice", "condition": "party_revokes_or_renounces_agency",
+     "source_effect_if_applicable": "The provision addresses the revoking or renouncing party giving reasonable notice to the other party."},
+    {"id": "damage_suffered", "condition": all_("party_revokes_or_renounces_agency", "other_party_suffered_damage"),
+     "source_effect_if_applicable": "The provision addresses making good any damage suffered; the requisite connection and scope require review."},
 ]

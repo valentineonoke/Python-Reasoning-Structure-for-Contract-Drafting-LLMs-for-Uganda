@@ -51,7 +51,7 @@ RULES = {
         "sum_due_to_agent_for_expenses": "A sum is due to the agent for expenses incurred in conducting the business",
         "remuneration_payable_to_agent": "Remuneration for acting as agent is payable to the agent",
     }, all_("agent_received_sums_on_principal_account_in_agency_business", any_("sum_due_to_agent_for_advances", "sum_due_to_agent_for_expenses", "remuneration_payable_to_agent")),
-        "The subsection addresses retention out of sums received for the specified advances, expenses or remuneration.", "Amounts due, traceability and section 151 require review; no deduction is computed."),
+        "The subsection addresses retention out of sums received for specified advances, expenses and remuneration.", "The source uses 'and' when joining remuneration to the sums for advances or expenses; the branches are issue indicators and do not decide whether those categories operate independently. Amounts due, traceability and section 151 require review; no deduction is computed."),
     "150(2)": rule("150(2)", "Retention of sums from goods sold", {
         "agent_received_sums_on_account_of_goods_sold": "The agent received sums on account of goods sold",
     }, "agent_received_sums_on_account_of_goods_sold", "The subsection addresses retention although all consigned goods may not have been sold or the sale may not be complete.",
@@ -76,7 +76,7 @@ RULES = {
         "no_contract_to_contrary": "There is no contract to the contrary",
     }, all_("agent_received_principal_goods", "amount_due_for_commission_disbursements_or_services_in_respect_of_goods", "amount_not_paid_or_accounted_for_by_principal", "no_contract_to_contrary"),
         "The provision addresses retaining the principal's goods until the amount is paid or accounted for, absent a contrary contract.",
-        "The source refers to goods 'whether movable or immovable'; classification and interaction with property law require review."),
+        "The source refers to goods 'whether movable or immovable' and to amounts for commission, disbursements and services; classification, the joined wording, and interaction with property law require review. The combined amount assertion does not resolve whether all categories must be due."),
     "155(1)": rule("155(1)", "Indemnity for lawful authorised acts", {
         "agent_did_lawful_act": "The agent did a lawful act",
         "act_in_exercise_of_authority_conferred": "The act was in exercise of authority conferred on the agent",
@@ -184,8 +184,9 @@ RULES = {
     "167": rule("167", "Person falsely holding out as agent", {
         "person_held_out_as_agent": "The person held out as an agent",
         "person_acted_on_own_account_not_as_agent": "The person was acting on their own account, not as an agent",
-    }, all_("person_held_out_as_agent", "person_acted_on_own_account_not_as_agent"),
-        "The provision addresses that person's entitlement to require performance of the contract.", "The capacity in which the person acted and contract terms require review."),
+        "performance_of_contract_in_question": "Performance of a contract is in question",
+    }, all_("person_held_out_as_agent", "person_acted_on_own_account_not_as_agent", "performance_of_contract_in_question"),
+        "The provision addresses the person not being entitled to require performance of the contract in the stated circumstances.", "The capacity in which the person acted and contract terms require review; no legal outcome is determined."),
     "168": rule("168", "Principal inducing belief of authority", {
         "agent_without_authority_acted_or_incurred_obligation_to_third_person_for_principal": "Without authority the agent acted or incurred an obligation to a third person on the principal's behalf",
         "principal_by_word_or_conduct_induced_third_person_belief_of_authority": "By word or conduct the principal induced the third person to believe the act or obligation was within the agent's authority",
@@ -231,4 +232,24 @@ RULES["165"]["branches"] = [
      "source_effect_if_applicable": "The provision addresses not subsequently holding the agent liable when the agent was induced to act on the stated belief."},
     {"id": "principal_induced", "condition": all_("person_contracts_with_agent", "person_induced_principal_to_believe_only_agent_liable"),
      "source_effect_if_applicable": "The provision addresses not subsequently holding the principal liable when the principal was induced to act on the stated belief."},
+]
+
+RULES["150(1)"]["branches"] = [
+    {"id": "advances",
+     "condition": all_("agent_received_sums_on_principal_account_in_agency_business", "sum_due_to_agent_for_advances"),
+     "source_effect_if_applicable": "The subsection addresses retention for sums due to the agent in respect of advances made in conducting the business."},
+    {"id": "expenses",
+     "condition": all_("agent_received_sums_on_principal_account_in_agency_business", "sum_due_to_agent_for_expenses"),
+     "source_effect_if_applicable": "The subsection addresses retention for sums due to the agent in respect of expenses incurred in conducting the business."},
+    {"id": "remuneration",
+     "condition": all_("agent_received_sums_on_principal_account_in_agency_business", "remuneration_payable_to_agent"),
+     "source_effect_if_applicable": "The subsection addresses retention for remuneration payable to the agent for acting as agent."},
+]
+RULES["162(1)"]["branches"] = [
+    {"id": "principal_performance",
+     "condition": all_("agent_entered_contract_with_person", any_("person_does_not_know_other_is_agent", "person_has_no_reason_to_believe_other_is_agent")),
+     "source_effect_if_applicable": "The subsection addresses the principal being able to require performance of the contract."},
+    {"id": "other_party_rights",
+     "condition": all_("agent_entered_contract_with_person", any_("person_does_not_know_other_is_agent", "person_has_no_reason_to_believe_other_is_agent")),
+     "source_effect_if_applicable": "The subsection addresses the other party having rights against the principal as if the agent had been the principal."},
 ]
