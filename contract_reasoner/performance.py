@@ -16,9 +16,10 @@ RULES = {
     "33(1)": rule("33(1)", "Refusal to accept offer of performance", {
         "promisor_offered_performance_to_promisee": "A promisor offered performance to a promisee",
         "offer_not_accepted": "The offer was not accepted",
+        "offer_satisfies_conditions_under_33_2": "The offer satisfies the conditions in section 33(2)",
     }, all_("promisor_offered_performance_to_promisee", "offer_not_accepted"),
-        "The subsection addresses responsibility for non-performance and preservation of the promisor's rights.",
-        "Section 33(2) specifies conditions of an offer of performance; this checklist does not infer they are met."),
+        "The subsection states that the promisor is not responsible for non-performance and does not lose rights under the contract in the stated circumstances.",
+        "Section 33(2) specifies conditions of an offer of performance. Its conditions are a separate assertion for the optional branches, not inferred from a separate section 33(2) checklist or from an unaccepted offer. Whether other requirements apply and the effect of an unmet condition require review."),
     "33(2)": rule("33(2)", "Conditions of an offer of performance", {
         "offer_unconditional": "The offer is unconditional",
         "reasonable_opportunity_to_verify_ability_and_willingness": "Time, place and circumstances give a reasonable opportunity to verify ability and willingness to perform",
@@ -35,12 +36,12 @@ RULES = {
     }, all_("party_refuses_or_disables_whole_performance", "promisee_has_not_signified_continuance"),
         "The provision addresses the promisee's option to put an end to the contract, subject to signified continuance.", "The checklist does not exercise an option or determine repudiation."),
     "35": rule("35", "Person to perform a promise", {
-        "parties_intended_promisor_personally_perform": "It appears the parties intended the promisor to perform the promise",
-    }, "parties_intended_promisor_personally_perform", "The provision addresses performance by a promisor and employment of a competent person by the promisor or representative.",
-        "The two lettered clauses and their relationship require close review of the source and applicable interpretation; no delegation conclusion is made."),
+        "case_shows_intention_promise_to_be_performed_by_promisor": "The nature of the case shows that the parties intended the promise to be performed by the promisor",
+    }, "case_shows_intention_promise_to_be_performed_by_promisor", "The provision addresses performance by a promisor and employment of a competent person by the promisor or representative.",
+        "The source says performance by the promisor, and paragraph (b) addresses employing a competent person. Whether the intention requires personal performance and the relationship between the clauses require legal review; no delegation conclusion is made."),
     "36": rule("36", "Acceptance of performance from a third person", {
         "promisee_accepted_performance_from_third_person": "The promisee accepted performance from a third person",
-    }, "promisee_accepted_performance_from_third_person", "The provision addresses subsequent enforcement against the promisor.", "Check the facts and other law before relying on the stated effect."),
+    }, "promisee_accepted_performance_from_third_person", "The provision states that the promisee shall not afterwards enforce performance against the promisor.", "Check the facts, scope of accepted performance and other law before relying on the stated effect."),
     "37(1)": rule("37(1)", "Joint obligation to fulfil promise", {
         "two_or_more_joint_promisors": "Two or more persons made a joint promise",
         "no_contrary_intention_in_contract": "No contrary intention appears in the contract",
@@ -60,7 +61,7 @@ RULES = {
         "promisee_sued_one_or_more_joint_promisors": "The promisee sued one or several joint promisors",
         "promisee_obtained_decree": "The promisee obtained a decree against the sued promisor or promisors",
         "further_suit_same_cause_against_other_joint_promisor": "A further suit against another joint promisor arises from the same cause of action",
-    }, all_("promisee_sued_one_or_more_joint_promisors", "promisee_obtained_decree", "further_suit_same_cause_against_other_joint_promisor"), "The subsection addresses whether a further suit on that same cause is permitted under section 38.", "Assess the decree, parties, cause and procedural law independently."),
+    }, all_("promisee_sued_one_or_more_joint_promisors", "promisee_obtained_decree", "further_suit_same_cause_against_other_joint_promisor"), "The subsection states that nothing in section 38 is to be construed as permitting a further suit against another joint promisor on the same cause of action in the stated circumstances.", "This does not decide the effect of other law. Assess the decree, parties, cause and procedural law independently."),
     "38(3)": rule("38(3)", "Equal contribution by joint promisors", {
         "joint_promisors": "There are joint promisors",
         "no_contrary_intention_in_contract": "No contrary intention appears from the contract",
@@ -101,5 +102,15 @@ RULES = {
     }, all_("performance_without_promisee_request", "performance_place_not_fixed"), "The subsection addresses the promisor applying for a reasonable place to be appointed by the promisee.", "Reasonableness is fact-specific."),
     "41(5)": rule("41(5)", "Time and manner prescribed or sanctioned", {
         "promisee_prescribed_or_sanctioned_time_or_manner": "The promisee prescribed or sanctioned a time or manner for performance",
-    }, "promisee_prescribed_or_sanctioned_time_or_manner", "Subject to section 41, the subsection addresses performing in the prescribed or sanctioned manner or time.", "Examine the other requirements of section 41 and the scope of the sanction."),
+    }, "promisee_prescribed_or_sanctioned_time_or_manner", "Subject to section 41, the subsection addresses performance in a manner and at a time prescribed or sanctioned by the promisee.", "The source joins manner and time with 'and'; the combined assertion does not settle whether either may be prescribed or sanctioned independently. Examine the other requirements of section 41 and the scope of the sanction."),
 }
+
+# These conditional effects depend on an independently asserted offer qualification.
+RULES["33(1)"]["branches"] = [
+    {"id": "nonperformance_responsibility",
+     "condition": all_("promisor_offered_performance_to_promisee", "offer_not_accepted", "offer_satisfies_conditions_under_33_2"),
+     "source_effect_if_applicable": "The subsection states that the promisor is not responsible for non-performance in the stated circumstances."},
+    {"id": "preservation_of_rights",
+     "condition": all_("promisor_offered_performance_to_promisee", "offer_not_accepted", "offer_satisfies_conditions_under_33_2"),
+     "source_effect_if_applicable": "The subsection states that the promisor does not lose rights under the contract in the stated circumstances."},
+]
