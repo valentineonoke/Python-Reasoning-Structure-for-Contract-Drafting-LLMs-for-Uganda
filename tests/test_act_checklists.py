@@ -207,7 +207,8 @@ class ReciprocalAndRemediesTests(unittest.TestCase):
 
         for section, model in {**reciprocal, **remedies}.items():
             with self.subTest(section=section):
-                self.assertEqual(leaves(model["condition"]), set(model["elements"]))
+                all_leaves = leaves(model["condition"]) | set().union(*(leaves(branch["condition"]) for branch in model.get("branches", [])))
+                self.assertEqual(all_leaves, set(model["elements"]))
                 self.assertEqual(analyze({}, section=section)["condition_indicator"], "unknown")
                 true_facts = {key: True for key in model["elements"]}
                 for pair in model.get("conflicts", []):

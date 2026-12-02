@@ -48,16 +48,17 @@ RULES = {
         "promise_to_perform_by_specified_time": "A party promised performance at or before a specified time",
         "failed_to_perform_on_time": "The party failed to perform at or before that time",
         "parties_did_not_intend_time_to_be_of_essence": "The parties did not intend time to be of the essence",
+        "promisee_suffered_loss_occasioned_by_failure": "The promisee suffered loss occasioned by the failure to perform on time",
     }, all_("promise_to_perform_by_specified_time", "failed_to_perform_on_time", "parties_did_not_intend_time_to_be_of_essence"),
-        "The subsection addresses voidability and compensation for loss occasioned by the delay.",
-        "Loss, causation and the parties' intention require separate assessment."),
+        "The subsection states that the contract does not become voidable by the failure and addresses compensation for loss occasioned to the promisee by the failure.",
+        "The non-voidability issue and the loss issue are separate. Loss, causation and the parties' intention require separate assessment; other grounds for voidability or compensation are not decided."),
     "46(3)": rule("46(3)", "Acceptance of late performance without notice", {
         "contract_voidable_for_failure_at_agreed_time": "The contract is voidable due to failure to perform at the agreed time",
         "promisee_accepted_performance_at_other_time": "The promisee accepted performance at another time",
         "no_notice_of_intention_to_claim_when_accepting": "At acceptance the promisee did not give notice of intention to claim compensation",
     }, all_("contract_voidable_for_failure_at_agreed_time", "promisee_accepted_performance_at_other_time", "no_notice_of_intention_to_claim_when_accepting"),
-        "The subsection addresses a claim for loss caused by non-performance at the agreed time.",
-        "Section 46(4) disapplies subsection (3) when the specified notice is given; notice is not inferred from silence."),
+        "The subsection states that the promisee shall not claim compensation for loss occasioned by non-performance at the agreed time, subject to subsection (4).",
+        "Section 46(4) disapplies subsection (3) when the specified notice is given; notice is not inferred from silence. This does not determine an actual claim or other rights."),
     "46(4)": rule("46(4)", "Notice when accepting late performance", {
         "contract_voidable_for_failure_at_agreed_time": "The contract is voidable due to failure to perform at the agreed time",
         "promisee_accepted_performance_at_other_time": "The promisee accepted performance at a time other than agreed",
@@ -82,19 +83,21 @@ RULES = {
         "The creditor's selection is not a prerequisite for this discretion; neither selection nor an actual appropriation is inferred. The model does not determine that a particular debt is due, payable or lawful."),
     "49(1)": rule("49(1)", "Application where neither party appropriates", {
         "neither_party_made_appropriation": "Neither contracting party made an appropriation",
-    }, "neither_party_made_appropriation", "The subsection addresses application of payment in order of time, whether or not recovery is limitation-barred.",
-        "Equal-standing debts are addressed by section 49(2)."),
+        "payment_exists_to_be_applied": "There is a payment to be applied to the debts",
+    }, all_("neither_party_made_appropriation", "payment_exists_to_be_applied"), "The subsection addresses application of payment in order of time, whether or not recovery is limitation-barred.",
+        "The existence of payment and debts and the absence of an appropriation are not inferred. Equal-standing debts are addressed by section 49(2); the 2023 web transcription contains apparent typographical errors in subsection (1), so verify the authoritative text."),
     "49(2)": rule("49(2)", "Debts of equal standing", {
         "neither_party_made_appropriation": "Neither contracting party made an appropriation",
+        "payment_exists_to_be_applied": "There is a payment to be applied to the debts",
         "debts_of_equal_standing": "The debts are of equal standing",
-    }, all_("neither_party_made_appropriation", "debts_of_equal_standing"), "The subsection addresses proportional application to debts of equal standing.",
-        "The model does not compute the distribution."),
+    }, all_("neither_party_made_appropriation", "payment_exists_to_be_applied", "debts_of_equal_standing"), "The subsection addresses proportional application to debts of equal standing.",
+        "The checklist carries the no-appropriation context of subsection (1) into subsection (2), whose wording does not repeat it; that construction requires review. The model does not compute the distribution."),
     "50": rule("50", "Novation, rescission or alteration by agreement", {
         "parties_agree_substitute_new_contract": "The parties agree to substitute a new contract for the original",
         "parties_agree_rescind_original_contract": "The parties agree to rescind the original contract",
         "parties_agree_alter_original_contract": "The parties agree to alter the original contract",
     }, any_("parties_agree_substitute_new_contract", "parties_agree_rescind_original_contract", "parties_agree_alter_original_contract"),
-        "The provision addresses whether the original contract must be performed.", "The nature and validity of the parties' agreement require review."),
+        "The provision states that the original contract need not be performed in the stated circumstances.", "The nature and validity of the parties' agreement and the status of any substitute or altered obligations require review."),
     "51": rule("51", "Promisee's remission, extension or satisfaction", {
         "promisee_dispenses_with_or_remits_performance": "The promisee dispenses with or remits performance wholly or partly",
         "promisee_extends_performance_time": "The promisee extends the time for performance",
@@ -105,7 +108,7 @@ RULES = {
         "contract_voidable_at_rescinding_persons_option": "The contract is voidable at the rescinding person's option",
         "entitled_person_rescinded": "That person rescinded the contract",
     }, all_("contract_voidable_at_rescinding_persons_option", "entitled_person_rescinded"),
-        "The subsection addresses the other party's performance following rescission.", "Whether the contract was voidable and rescission effective must be reviewed."),
+        "The subsection states that the other party need not perform any promise contained in the contract after rescission in the stated circumstances.", "Whether the contract was voidable and rescission effective must be reviewed; subsection 52(2) separately addresses restoration."),
     "52(2)": rule("52(2)", "Restoration of benefit on rescission", {
         "party_rescinded_voidable_contract": "A party rescinded a voidable contract",
         "party_received_benefit_from_other_party": "That party received a benefit from the other party",
@@ -164,3 +167,13 @@ RULES = {
 
 # Contradictory user assertions about the same contract cannot both be true.
 RULES["43"]["conflicts"] = [["contract_expressly_fixes_order", "contract_does_not_expressly_fix_order"]]
+
+# The compensation issue requires a separate loss assertion; no outcome is decided.
+RULES["46(2)"]["branches"] = [
+    {"id": "non_voidability_by_failure",
+     "condition": all_("promise_to_perform_by_specified_time", "failed_to_perform_on_time", "parties_did_not_intend_time_to_be_of_essence"),
+     "source_effect_if_applicable": "The subsection states that the contract does not become voidable by the failure to do the promised thing at or before the specified time."},
+    {"id": "loss_compensation",
+     "condition": all_("promise_to_perform_by_specified_time", "failed_to_perform_on_time", "parties_did_not_intend_time_to_be_of_essence", "promisee_suffered_loss_occasioned_by_failure"),
+     "source_effect_if_applicable": "The subsection addresses compensation from the promisor for loss occasioned to the promisee by the failure."},
+]
