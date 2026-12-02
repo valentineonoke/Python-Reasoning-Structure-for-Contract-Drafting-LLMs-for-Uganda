@@ -173,9 +173,11 @@ class ReciprocalAndRemediesTests(unittest.TestCase):
     def test_non_gratuitous_benefit_exception(self):
         base = {"person_lawfully_did_or_delivered_thing_for_another": True,
                 "not_intended_gratuitously": True, "other_person_enjoyed_benefit": True}
-        self.assertEqual(self.indicator("57(1)", **base), "unknown")
-        self.assertEqual(self.indicator("57(1)", **base, person_sought_to_be_charged_had_opportunity_to_accept_or_reject=False), "not_matched")
+        self.assertEqual(self.indicator("57(1)", **base), "asserted_match")
+        self.assertEqual(self.indicator("57(1)", **{**base, "other_person_enjoyed_benefit": False}), "not_matched")
+        self.assertEqual(self.indicator("57(2)"), "unknown")
         self.assertEqual(self.indicator("57(2)", person_sought_to_be_charged_had_no_opportunity_to_accept_or_reject=True), "asserted_match")
+        self.assertIn("does not expressly mention restoration", analyze({}, section="57(1)")["rule"]["limitations"])
 
     def test_third_party_benefit_branch_requires_construction(self):
         base = {"person_is_not_party_to_contract": True, "term_confers_benefit_on_person": True,
@@ -207,7 +209,10 @@ class ReciprocalAndRemediesTests(unittest.TestCase):
             with self.subTest(section=section):
                 self.assertEqual(leaves(model["condition"]), set(model["elements"]))
                 self.assertEqual(analyze({}, section=section)["condition_indicator"], "unknown")
-                self.assertEqual(analyze({key: True for key in model["elements"]}, section=section)["condition_indicator"], "asserted_match")
+                true_facts = {key: True for key in model["elements"]}
+                for pair in model.get("conflicts", []):
+                    true_facts[pair[1]] = False
+                self.assertEqual(analyze(true_facts, section=section)["condition_indicator"], "asserted_match")
                 self.assertEqual(analyze({key: False for key in model["elements"]}, section=section)["condition_indicator"], "not_matched")
 
 

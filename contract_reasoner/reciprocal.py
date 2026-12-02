@@ -11,9 +11,13 @@ RULES = {
         "Readiness, willingness, timing and any other grounds require independent review."),
     "43": rule("43", "Order of reciprocal performance", {
         "contract_contains_reciprocal_promises": "The contract contains reciprocal promises",
-    }, "contract_contains_reciprocal_promises",
-        "The provision addresses the order expressly fixed by contract or, if none is fixed, the order required by the transaction's nature.",
-        "This model does not determine which order applies or the order itself."),
+        "contract_expressly_fixes_order": "The contract expressly fixes the order of performance",
+        "performance_in_expressly_fixed_order": "Performance is in the order expressly fixed by the contract",
+        "contract_does_not_expressly_fix_order": "The contract does not expressly fix the order of performance",
+        "performance_in_order_required_by_transaction_nature": "Performance is in the order required by the nature of the transaction",
+    }, all_("contract_contains_reciprocal_promises", any_(all_("contract_expressly_fixes_order", "performance_in_expressly_fixed_order"), all_("contract_does_not_expressly_fix_order", "performance_in_order_required_by_transaction_nature"))),
+        "The provision addresses performance in the order expressly fixed, or where none is expressly fixed, the order required by the transaction's nature.",
+        "This partial check does not determine the terms, the required order, whether performance occurred, the consequences of non-compliance, or any legal duty; these are user assertions requiring independent review."),
     "44(1)": rule("44(1)", "Prevention of reciprocal performance", {
         "contract_contains_reciprocal_promises": "The contract contains reciprocal promises",
         "party_prevented_other_party_performing": "One party prevented the other from performing their promise",
@@ -69,12 +73,13 @@ RULES = {
     }, all_("debtor_owes_several_distinct_debts_to_person", "debtor_made_payment_to_person", "payment_accepted", any_("debtor_expressly_indicated_particular_debt", "circumstances_imply_particular_debt")),
         "The provision addresses applying the accepted payment to the indicated debt.", "Actual appropriation and competing rights require review."),
     "48": rule("48", "Application where debtor gives no indication", {
+        "debtor_made_payment": "The debtor made a payment",
         "debtor_did_not_indicate_debt": "The debtor omitted to indicate the debt to which payment applies",
         "no_circumstances_indicate_debt": "No circumstances indicate the debt to which payment applies",
-        "creditor_selected_lawful_due_payable_debt": "The creditor selected a lawful debt actually due and payable by the debtor",
-    }, all_("debtor_did_not_indicate_debt", "no_circumstances_indicate_debt", "creditor_selected_lawful_due_payable_debt"),
+        "lawful_debt_actually_due_and_payable_by_debtor": "A lawful debt is actually due to the creditor and payable by the debtor",
+    }, all_("debtor_made_payment", "debtor_did_not_indicate_debt", "no_circumstances_indicate_debt", "lawful_debt_actually_due_and_payable_by_debtor"),
         "The provision addresses the creditor's discretion to apply payment to a qualifying debt, whether or not recovery is limitation-barred.",
-        "It does not determine that a particular debt is due, payable or lawful."),
+        "The creditor's selection is not a prerequisite for this discretion; neither selection nor an actual appropriation is inferred. The model does not determine that a particular debt is due, payable or lawful."),
     "49(1)": rule("49(1)", "Application where neither party appropriates", {
         "neither_party_made_appropriation": "Neither contracting party made an appropriation",
     }, "neither_party_made_appropriation", "The subsection addresses application of payment in order of time, whether or not recovery is limitation-barred.",
@@ -127,7 +132,7 @@ RULES = {
     "55": rule("55", "Promisee failing to afford reasonable facilities", {
         "promisee_neglected_or_refused_reasonable_facilities": "The promisee neglected or refused to afford reasonable facilities for the promisor's performance",
     }, "promisee_neglected_or_refused_reasonable_facilities", "The provision addresses exemption of the promisor arising from that neglect or refusal.",
-        "Reasonableness, causation and scope of any exemption require review."),
+        "The 2023 source states that the promisor is exempted by the promisee's neglect or refusal 'to perform the promise'; its wording, reasonableness, causation and scope of any exemption require review. The wording is not silently corrected."),
     "56": rule("56", "Necessaries supplied to incapable person or dependent", {
         "person_incapable_of_contracting": "The person is incapable of entering into a contract",
         "necessaries_supplied_to_person_or_legal_dependent": "Another person supplied necessaries to that person or someone they are legally bound to support",
@@ -139,13 +144,12 @@ RULES = {
         "person_lawfully_did_or_delivered_thing_for_another": "A person lawfully did or delivered something for another",
         "not_intended_gratuitously": "The person did not intend to act gratuitously",
         "other_person_enjoyed_benefit": "The other person enjoyed the benefit",
-        "person_sought_to_be_charged_had_opportunity_to_accept_or_reject": "The person sought to be charged had an opportunity to accept or reject the benefit",
-    }, all_("person_lawfully_did_or_delivered_thing_for_another", "not_intended_gratuitously", "other_person_enjoyed_benefit", "person_sought_to_be_charged_had_opportunity_to_accept_or_reject"),
+    }, all_("person_lawfully_did_or_delivered_thing_for_another", "not_intended_gratuitously", "other_person_enjoyed_benefit"),
         "The subsection addresses compensation or restoration for a non-gratuitous benefit.",
-        "Section 57(2) addresses absence of opportunity to accept or reject; this checklist does not infer that opportunity."),
+        "Section 57(2) expressly excludes compensation where the person sought to be charged had no opportunity to accept or reject the benefit; it does not expressly mention restoration. Their interaction, including the wording about compensation or restoration, requires review. This checklist does not infer an opportunity or determine either remedy."),
     "57(2)": rule("57(2)", "No opportunity to accept or reject benefit", {
         "person_sought_to_be_charged_had_no_opportunity_to_accept_or_reject": "The person sought to be charged had no opportunity to accept or reject the benefit",
-    }, "person_sought_to_be_charged_had_no_opportunity_to_accept_or_reject", "The subsection addresses the exclusion of compensation in that circumstance.", "Whether an opportunity existed requires factual review."),
+    }, "person_sought_to_be_charged_had_no_opportunity_to_accept_or_reject", "The subsection addresses the exclusion of compensation in that circumstance.", "Whether an opportunity existed requires factual review. The subsection expressly mentions compensation, not restoration; the effect on restoration requires independent interpretation."),
     "58": rule("58", "Responsibilities of finder of goods", {
         "person_found_goods_belonging_to_another": "The person found goods belonging to another",
         "person_took_goods_into_custody": "The person took the goods into custody",
@@ -157,3 +161,6 @@ RULES = {
     }, any_("money_paid_by_mistake", "thing_delivered_by_mistake"),
         "The provision addresses repayment or return of the money or thing.", "Mistake, receipt and applicable defenses require review."),
 }
+
+# Contradictory user assertions about the same contract cannot both be true.
+RULES["43"]["conflicts"] = [["contract_expressly_fixes_order", "contract_does_not_expressly_fix_order"]]
