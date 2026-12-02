@@ -99,10 +99,11 @@ RULES = {
         "An inability to show assumed risk is not the same as a finding that risk was not assumed. Verify frustration and section 24."),
     "65(2)": rule("65(2)", "Sums paid or payable before discharge", {
         "parties_discharged_under_65_1": "The parties were discharged under section 65(1)",
-        "sum_paid_or_payable_before_discharge": "A sum was paid or payable before discharge",
-    }, all_("parties_discharged_under_65_1", "sum_paid_or_payable_before_discharge"),
+        "sum_paid_under_contract_before_discharge": "A sum was paid to a party under the contract before discharge",
+        "sum_payable_under_contract_before_discharge": "A sum was payable to a party under the contract before discharge",
+    }, all_("parties_discharged_under_65_1", any_("sum_paid_under_contract_before_discharge", "sum_payable_under_contract_before_discharge")),
         "The subsection addresses recovery of sums paid and cessation of sums payable before discharge.",
-        "Sections 65(3)–(7) contain additional qualifications and court discretion; no amount is computed."),
+        "The branches refer to sums that may be distinct; no contradiction or accounting reconciliation is inferred. Sections 65(3)–(7) contain additional qualifications and court discretion; no amount is computed."),
     "65(3)": rule("65(3)", "Expenses and sums after discharge", {
         "sum_paid_or_payable_under_65_2": "A sum was paid or payable under section 65(2)",
         "recipient_incurred_pre_discharge_performance_expenses": "The recipient incurred pre-discharge expenses in or for performance",
@@ -117,7 +118,7 @@ RULES = {
         "court_considers_sum_just": "The court considers a sum just in all circumstances",
     }, all_("party_obtained_valuable_benefit_before_discharge", any_("benefit_by_reason_of_something_done_by_other_party", "benefit_by_reason_of_something_done_for_performance"), "benefit_not_payment_of_money_to_which_65_3_applies", "court_considers_sum_just"),
         "The subsection addresses recovery of a court-assessed sum not exceeding the benefit's value, considering stated factors.",
-        "Subparagraphs (a) and (b) identify relevant expenses and frustration effects. No valuation or judicial determination is made."),
+        "The source's joined 'by any other party to the contract or for the purpose of the performance' wording is modeled as alternative assertions; its construction and identification of the recovering party require review. Subparagraphs (a) and (b) identify relevant expenses and frustration effects. No valuation or judicial determination is made."),
     "65(5)": rule("65(5)", "Estimate of expenses under section 65(4)", {
         "court_estimating_expenses_for_65_4": "The court is estimating a party's expenses for section 65(4)",
     }, "court_estimating_expenses_for_65_4", "The subsection addresses reasonable overheads and personally performed work or services in the estimate.",
@@ -143,3 +144,13 @@ RULES = {
         "The provision addresses variation by express agreement, course of dealing or qualifying usage or custom.",
         "No variation or binding custom is inferred."),
 }
+
+# Separate conditional effects do not decide restitution or discharge.
+RULES["65(2)"]["branches"] = [
+    {"id": "sum_paid",
+     "condition": all_("parties_discharged_under_65_1", "sum_paid_under_contract_before_discharge"),
+     "source_effect_if_applicable": "The subsection addresses recovery of a sum paid to a party under the contract before discharge, as money received by that party for their use."},
+    {"id": "sum_payable",
+     "condition": all_("parties_discharged_under_65_1", "sum_payable_under_contract_before_discharge"),
+     "source_effect_if_applicable": "The subsection addresses a sum payable to a party under the contract before discharge ceasing to be payable."},
+]

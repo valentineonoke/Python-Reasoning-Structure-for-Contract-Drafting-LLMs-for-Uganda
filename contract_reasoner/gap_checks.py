@@ -82,7 +82,7 @@ RULES = {
         "claimant_committed_nonfundamental_breach": "The claimant committed a breach of contractual obligations that is not fundamental",
     }, any_("claimant_committed_fundamental_breach", "claimant_committed_nonfundamental_breach"),
         "The paragraph addresses non-entitlement following a fundamental breach and availability after a non-fundamental breach subject to the claimant paying compensation.",
-        "The branches have different effects; neither compensation, entitlement nor a court order is inferred. Review all of section 63(2) and applicable law."),
+        "The branches have different effects and can concern distinct breaches; the model does not decide classification or whether assertions refer to the same breach; neither compensation, entitlement nor a court order is inferred. Review all of section 63(2) and applicable law."),
     "65(4)(a)": rule("65(4)(a)", "Beneficiary expenses when court assesses just sum", {
         "court_assessing_just_sum_under_65_4": "The court is assessing a just sum under section 65(4)",
         "beneficiary_incurred_pre_discharge_expenses_for_contract_performance": "Before discharge the benefiting party incurred expenses for contract performance",
@@ -96,3 +96,11 @@ RULES = {
         "The paragraph identifies the effect on the benefit of the circumstances giving rise to frustration as a factor for the court.",
         "The program cannot determine the effect or judicial assessment."),
 }
+
+# Fundamental and non-fundamental breaches have distinct stated effects.
+RULES["63(2)(f)"]["branches"] = [
+    {"id": "fundamental_breach", "condition": "claimant_committed_fundamental_breach",
+     "source_effect_if_applicable": "The paragraph addresses non-entitlement to specific performance where the claimant committed a fundamental breach of contractual obligations."},
+    {"id": "nonfundamental_breach", "condition": "claimant_committed_nonfundamental_breach",
+     "source_effect_if_applicable": "The paragraph addresses specific performance following a non-fundamental breach subject to the claimant paying compensation for that breach; other limits require review."},
+]
