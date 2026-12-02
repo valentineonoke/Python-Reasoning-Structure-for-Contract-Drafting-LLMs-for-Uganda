@@ -13,6 +13,7 @@ from .bailment import RULES as BAILMENT_RULES
 from .pledge import RULES as PLEDGE_RULES
 from .agency import RULES as AGENCY_RULES
 from .agency_duties import RULES as AGENCY_DUTY_RULES
+from .gap_checks import RULES as GAP_RULES
 
 
 def evaluate_condition(condition, facts):
@@ -33,7 +34,7 @@ def evaluate_condition(condition, facts):
 def available_rules(version_date="2023-12-31"):
     if version_date == "2023-12-31":
         groups = ({"9(1)": RULE_2023}, ADDITIONAL_RULES_2023, COMMUNICATION_RULES,
-                  FORMATION_RULES, CONSENT_RULES, VALIDITY_RULES, CONTINGENCY_RULES, PERFORMANCE_RULES, RECIPROCAL_RULES, REMEDY_RULES, GUARANTEE_RULES, BAILMENT_RULES, PLEDGE_RULES, AGENCY_RULES, AGENCY_DUTY_RULES)
+                  FORMATION_RULES, CONSENT_RULES, VALIDITY_RULES, CONTINGENCY_RULES, PERFORMANCE_RULES, RECIPROCAL_RULES, REMEDY_RULES, GUARANTEE_RULES, BAILMENT_RULES, PLEDGE_RULES, AGENCY_RULES, AGENCY_DUTY_RULES, GAP_RULES)
     elif version_date == "2010-05-28":
         groups = (RULES,)
     else:
@@ -87,13 +88,6 @@ def analyze(facts, version_date="2023-12-31", section=None):
             False: "The modeled condition does not match the user's assertions; the legal consequence is not determined.",
             None: "Insufficient information to assess the modeled condition; the legal consequence is not determined.",
         }[value]
-    elif rule["section"] in ("17", "22"):
-        if any(c["value"] is False for c in checks):
-            summary = "At least one issue-spotting condition is reported absent or disputed; no legal conclusion is made."
-        elif any(c["value"] is None for c in checks):
-            summary = "Insufficient information to assess the modeled issue-spotting conditions."
-        else:
-            summary = "All issue-spotting conditions were asserted, not independently verified; legal review is required."
     elif any(c["value"] is False for c in checks):
         summary = "At least one modeled element is reported absent or disputed; investigate before reaching a conclusion."
     elif any(c["value"] is None for c in checks):

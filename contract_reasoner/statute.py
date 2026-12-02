@@ -41,7 +41,10 @@ ACT_2023 = {
     "source": "https://ulii.org/akn/ug/act/2010/7/eng@2023-12-31",
     "version_warning": "Source as at 31 December 2023; check later changes and law applicable at the relevant date.",
 }
-RULE_2023 = {**RULES["10(1)"], "section": "9(1)"}
+RULE_2023 = {**RULES["10(1)"], "section": "9(1)",
+             "condition": {"all": list(RULES["10(1)"]["elements"])},
+             "possible_consequence": "The subsection describes an agreement amounting to a contract in the stated circumstances.",
+             "limitations": "Unreviewed, partial issue checklist; this is not a validity determination. Other provisions, exceptions, factual findings and case law apply. Verify the applicable edition."}
 # Concise paraphrases are a navigation aid, not substitutes for the full
 # definitions. Section 1 applies unless the context otherwise requires.
 DEFINITIONS_2023 = {
@@ -59,7 +62,7 @@ DEFINITIONS_2023 = {
         "documents of title to goods": "Includes specified shipping and warehouse documents and other documents used as proof of possession or control of goods, or authorising or purporting to authorise their holder to transfer or receive the goods; consult the full definition.",
         "mercantile agent": "A person with ordinary-course business authority to sell goods, consign goods for sale, buy goods, or raise money on their security.",
         "Minister": "The Minister responsible for justice.",
-        "misrepresentation": "Includes a positive assertion unwarranted by the maker's information, or an untrue assertion believed true; a non-deceptive breach of duty gaining an advantage by prejudicially misleading another; or innocently causing a party to mistake the substance of the agreement's subject. Consult the full definition.",
+        "misrepresentation": "Includes a positive assertion unwarranted by the maker's information, or an untrue assertion believed true; a non-deceptive breach of duty gaining an advantage by prejudicially misleading another; or causing a party to mistake the substance of the agreement's subject, however innocently. Consult the full definition.",
         "offer": "Willingness to do or abstain from doing something, signified to another with a view to obtaining that person's assent.",
         "promise": "An accepted offer.",
         "promisee": "The person who accepts an offer.",
@@ -69,6 +72,22 @@ DEFINITIONS_2023 = {
         "voidable contract": "An agreement enforceable at one party's option but not the other's, which becomes void when it ceases to be enforceable; consult the full definition.",
     }.items()
 }
+
+# Static edition-specific paraphrase, not an automatically updated monetary
+# conversion. Section 170 permits amendment by statutory instrument with
+# Cabinet approval; currentness and application must be checked independently.
+SCHEDULE_2023 = {
+    "section": "Schedule",
+    "citation": "Contracts Act, Cap. 284, Schedule (2023 revised edition)",
+    "version_date": "2023-12-31",
+    "value_shillings": 20000,
+    "description": "One currency point is equivalent to twenty thousand shillings in the 2023 edition.",
+    "review_status": "unreviewed_paraphrase",
+    "limitations": "Verify the applicable edition, subsequent amendments under section 170 and any calculation before relying on this value.",
+}
+DEFINITIONS_2023["currency point"]["description"] = SCHEDULE_2023["description"]
+DEFINITIONS_2023["currency point"]["schedule_citation"] = SCHEDULE_2023["citation"]
+DEFINITIONS_2023["currency point"]["limitations"] = SCHEDULE_2023["limitations"]
 
 # These models are issue-spotting checklists. Their conditions are supplied by
 # users; no legal fact, exception, temporal applicability or outcome is inferred.
@@ -111,6 +130,11 @@ DEFINITIONS_PART_IX_2023 = {
     }.items()
 }
 
+DEFINITIONS_PART_IX_2023["bailment"]["limitations"] = (
+    "The attachment of the deliverer's direction to the return branch requires review. "
+    "Sections 88 and 89 separately address pre-existing possession and delivery; no automatic inference is made."
+)
+
 # Section 117 applies within Part X unless the context otherwise requires.
 # These labels do not independently establish that any agency relationship exists.
 DEFINITIONS_PART_X_2023 = {
@@ -129,12 +153,16 @@ ADDITIONAL_RULES_2023 = {
         "section": "17",
         "description": "An agreement entered into by mistake about a law in force in Uganda is addressed by the mistake-of-law provision.",
         "elements": {"contract_entered_due_to_mistake_about_ugandan_law": "Contract entered into by mistake concerning a law in force in Uganda"},
-        "limitations": "An asserted element flags a possible issue only. Verify the wording, applicable law, judicial interpretation and all relevant facts.",
+        "condition": "contract_entered_due_to_mistake_about_ugandan_law",
+        "possible_consequence": "The 2023 subsection states that a contract entered into by mistake in respect of a law in force in Uganda is void.",
+        "limitations": "The 2023 source's void wording requires verification against authoritative text, amendments, applicable law and judicial interpretation; no mistake, causation, legal effect or voidness is determined by this checklist.",
     },
     "22": {
         "section": "22",
         "description": "The uncertainty provision addresses an agreement whose meaning is neither certain nor capable of being made certain.",
         "elements": {"meaning_not_certain": "The agreement's meaning is not certain", "meaning_not_capable_of_being_made_certain": "The meaning is not capable of being made certain"},
-        "limitations": "An asserted element flags a possible issue only. Verify the wording, applicable law, judicial interpretation and all relevant facts.",
+        "condition": {"all": ["meaning_not_certain", "meaning_not_capable_of_being_made_certain"]},
+        "possible_consequence": "The section describes an agreement with meaning neither certain nor capable of being made certain as void.",
+        "limitations": "This is a partial interpretation of the wording; ascertainment, applicable law and judicial interpretation require review. No voidness is determined.",
     },
 }

@@ -50,9 +50,55 @@ class AutoContinueTests(unittest.TestCase):
         self.assertIn("not a legal rule", packet["notice"])
         self.assertFalse((self.output / "drafts").exists())
         queue = json.loads((self.output / "queue.json").read_text())
-        self.assertEqual(queue["items"][0]["section"], "Schedule")
-        self.assertEqual(queue["items"][0]["coverage"], "indexed_only")
+        self.assertEqual(queue["items"][0]["section"], "1")
+        self.assertEqual(queue["items"][0]["coverage"], "definitions_partially_formalized")
         self.assertEqual(len(queue["items"]), 171)
+        section_one_packet = json.loads((self.output / queue["items"][0]["packet"]).read_text())
+        terms = {item["term"]: item for item in section_one_packet["definition_term_inventory"]}
+        self.assertEqual(terms["offer"]["checklists"], ["s1:offer"])
+        self.assertEqual(terms["voidable contract"]["status"], "partial_checklist")
+        item67 = next(item for item in queue["items"] if item["section"] == "67")
+        packet67 = json.loads((self.output / item67["packet"]).read_text())
+        self.assertEqual(packet67["coverage"], "definitions_partially_formalized")
+        self.assertEqual(len(packet67["definition_checklists"]), 7)
+        terms67 = {item["term"]: item for item in packet67["definition_term_inventory"]}
+        self.assertEqual(terms67["contract of guarantee"]["checklists"], ["s67:contract_of_guarantee"])
+        for number, count, term, identifier in (("87", 6, "bailment", "s87:bailment"), ("117", 3, "agent", "s117:agent")):
+            queue_item = next(item for item in queue["items"] if item["section"] == number)
+            packet = json.loads((self.output / queue_item["packet"]).read_text())
+            self.assertEqual(packet["coverage"], "definitions_partially_formalized")
+            self.assertEqual(len(packet["definition_checklists"]), count)
+            terms = {item["term"]: item for item in packet["definition_term_inventory"]}
+            self.assertEqual(terms[term]["checklists"], [identifier])
+
+    def test_review_packet_refreshes_on_existing_checklist_content_changes(self):
+        self.assertEqual(self.cycle()["backlog_packets_created"], 171)
+        def packets():
+            queue = json.loads((self.output / "queue.json").read_text())
+            return {item["section"]: item["packet"] for item in queue["items"]}
+        before = packets()
+        altered_rules = worker.available_rules()
+        altered_rules["6(1)"] = {**altered_rules["6(1)"], "limitations": "Synthetic changed content"}
+        with patch.object(worker, "available_rules", return_value=altered_rules):
+            self.assertEqual(self.cycle()["backlog_packets_created"], 1)
+            after_rule = packets()
+            self.assertNotEqual(before["6"], after_rule["6"])
+            self.assertEqual(before["7"], after_rule["7"])
+            packet = json.loads((self.output / after_rule["6"]).read_text())
+            self.assertEqual(packet["checklist_fingerprints"]["6(1)"], worker.digest(altered_rules["6(1)"]))
+            self.assertEqual(self.cycle()["backlog_packets_created"], 0)
+        # Do not discard old packets; restoring original content reuses the old one.
+        self.assertEqual(self.cycle()["backlog_packets_created"], 0)
+        self.assertEqual(packets()["6"], before["6"])
+        altered_defs = worker.available_definition_checks()
+        altered_defs["s117:agent"]["limitations"] = "Synthetic revised content"
+        with patch.object(worker, "available_definition_checks", return_value=altered_defs):
+            self.assertEqual(self.cycle()["backlog_packets_created"], 1)
+            after_def = packets()
+            self.assertNotEqual(after_def["117"], before["117"])
+            self.assertEqual(after_def["87"], before["87"])
+            packet = json.loads((self.output / after_def["117"]).read_text())
+            self.assertEqual(packet["definition_checklist_fingerprints"]["s117:agent"], worker.digest(altered_defs["s117:agent"]))
 
     def test_disabled_template_needs_no_rights_or_source(self):
         self.write_manifest([{"enabled": False}])

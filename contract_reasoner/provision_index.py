@@ -112,13 +112,34 @@ _MODELED_PARENT_CLAUSES = {
 }
 
 
-def provision_status(number, rule_ids):
+# Umbrella wording is represented by separately executable children, not by a
+# synthetic parent rule. This is a navigation classification, not completeness.
+_STRUCTURAL_PARENTS = {
+    "3(2)": ("3(2)(a)", "3(2)(b)"),
+    "3(3)": ("3(3)(a)", "3(3)(b)"),
+    "21(2)": ("21(2)(a)(i)", "21(2)(a)(ii)", "21(2)(b)"),
+    "21(2)(a)": ("21(2)(a)(i)", "21(2)(a)(ii)"),
+    "68": ("68(a)", "68(b)", "68(c)"),
+    "109": ("109(a)", "109(b)", "109(c)"),
+    "112(1)": ("112(1)(a)", "112(1)(b)"),
+}
+_DEFINITION_SECTIONS = {"1", "67", "87", "117"}
+
+
+def provision_status(number, rule_ids, definition_check_ids=()):
     if number not in PROVISIONS:
         return {"status": "not_yet_indexed", "provisions": []}
     items = []
     for provision in PROVISIONS[number]:
+        children = []
         if provision in rule_ids:
             ref, status = provision, "checklist"
+        elif provision in _DEFINITION_SECTIONS:
+            ref, status = None, ("definitions_partially_formalized" if definition_check_ids
+                                 else "definitions_paraphrased_only")
+        elif provision in _STRUCTURAL_PARENTS and all(child in rule_ids for child in _STRUCTURAL_PARENTS[provision]):
+            ref, status = None, "structural_parent_with_child_checklists"
+            children = list(_STRUCTURAL_PARENTS[provision])
         else:
             # A lettered element may be covered by its parent's combined
             # checklist; this is not a separately executable rule.
@@ -129,5 +150,10 @@ def provision_status(number, rule_ids):
                 ref, status = parent, "included_in_parent_checklist"
             else:
                 ref, status = None, "indexed_only"
-        items.append({"provision": provision, "status": status, "checklist": ref})
+        item = {"provision": provision, "status": status, "checklist": ref}
+        if children:
+            item["child_checklists"] = children
+        if provision in _DEFINITION_SECTIONS and definition_check_ids:
+            item["definition_checklists"] = list(definition_check_ids)
+        items.append(item)
     return {"status": "unreviewed_partial_inventory", "provisions": items}

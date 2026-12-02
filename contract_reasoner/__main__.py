@@ -9,6 +9,7 @@ from .cases import import_cases, load_cases, retrieve, cases_for_section
 from .coverage import section_index
 from .llm import generate
 from .reasoning import analyze, available_rules
+from .definition_checks import available_definition_checks, analyze_definition
 from .statute import ACT, ACT_2023, DEFINITIONS, DEFINITIONS_2023, DEFINITIONS_PART_VIII_2023, DEFINITIONS_PART_IX_2023, DEFINITIONS_PART_X_2023
 
 
@@ -30,6 +31,13 @@ def main(argv=None):
     definitions = sub.add_parser("definitions", help="list unreviewed paraphrases of interpretation terms")
     definitions.add_argument("--version", choices=("2010-05-28", "2023-12-31"), default="2023-12-31")
     definitions.add_argument("--term", help="show one exact definition term")
+    dc = sub.add_parser("definition-checks", help="inspect partial, unreviewed definition checklists")
+    dc.add_argument("--version", choices=("2010-05-28", "2023-12-31"), default="2023-12-31")
+    dc.add_argument("--check", help="exact definition checklist identifier")
+    da = sub.add_parser("analyze-definition", help="assess assertions against a definition checklist")
+    da.add_argument("--version", choices=("2010-05-28", "2023-12-31"), default="2023-12-31")
+    da.add_argument("--check", required=True, help="exact definition checklist identifier")
+    da.add_argument("--facts", required=True, help="JSON file with true/false/null assertions")
     rules = sub.add_parser("rules", help="inspect implemented checklists and their required fact fields")
     rules.add_argument("--version", choices=("2010-05-28", "2023-12-31"), default="2023-12-31")
     rules.add_argument("--rule", help="show one exact provision identifier")
@@ -71,6 +79,15 @@ def main(argv=None):
                       if args.version == "2023-12-31" else
                       "Historical section 2 paraphrases only; verify their contextual application and the law applicable at the relevant time.")
             print(json.dumps({"version": args.version, "act": ACT_2023 if args.version == "2023-12-31" else ACT, "notice": notice, "definitions": terms}, indent=2, ensure_ascii=False))
+        elif args.command == "definition-checks":
+            checks = available_definition_checks(args.version)
+            if args.check:
+                if args.check not in checks:
+                    raise ValueError("no executable definition checklist for that identifier")
+                checks = {args.check: checks[args.check]}
+            print(json.dumps({"version": args.version, "notice": "Partial, unreviewed definition checklists; not legal findings.", "definition_checks": checks}, indent=2, ensure_ascii=False))
+        elif args.command == "analyze-definition":
+            print(json.dumps(analyze_definition(read_json(args.facts), args.check, args.version), indent=2, ensure_ascii=False))
         elif args.command == "rules":
             available = available_rules(args.version)
             if args.rule:

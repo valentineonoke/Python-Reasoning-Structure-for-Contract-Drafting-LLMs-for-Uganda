@@ -17,8 +17,10 @@ from .bailment import RULES as BAILMENT_RULES
 from .pledge import RULES as PLEDGE_RULES
 from .agency import RULES as AGENCY_RULES
 from .agency_duties import RULES as AGENCY_DUTY_RULES
+from .gap_checks import RULES as GAP_RULES
 from .provision_index import provision_status
-from .statute import DEFINITIONS_2023, DEFINITIONS_PART_VIII_2023, DEFINITIONS_PART_IX_2023, DEFINITIONS_PART_X_2023
+from .definition_checks import available_definition_checks
+from .statute import DEFINITIONS_2023, DEFINITIONS_PART_VIII_2023, DEFINITIONS_PART_IX_2023, DEFINITIONS_PART_X_2023, SCHEDULE_2023
 
 SOURCE_2023 = "https://ulii.org/akn/ug/act/2010/7/eng@2023-12-31"
 # Indexed by section number (1..170). Labels are not statements of law.
@@ -200,19 +202,30 @@ def section_index():
     result = []
     for number, topic in enumerate(TOPICS, 1):
         related = [rule_id for rule_id in COMMUNICATION_RULES if rule_id == str(number) or rule_id.startswith(str(number) + "(")]
-        for group in (FORMATION_RULES, CONSENT_RULES, VALIDITY_RULES, CONTINGENCY_RULES, PERFORMANCE_RULES, RECIPROCAL_RULES, REMEDY_RULES, GUARANTEE_RULES, BAILMENT_RULES, PLEDGE_RULES, AGENCY_RULES, AGENCY_DUTY_RULES):
+        for group in (FORMATION_RULES, CONSENT_RULES, VALIDITY_RULES, CONTINGENCY_RULES, PERFORMANCE_RULES, RECIPROCAL_RULES, REMEDY_RULES, GUARANTEE_RULES, BAILMENT_RULES, PLEDGE_RULES, AGENCY_RULES, AGENCY_DUTY_RULES, GAP_RULES):
             related.extend(rule_id for rule_id in group if rule_id == str(number) or rule_id.startswith(str(number) + "("))
         if number == 9:
             related.insert(0, "9(1)")
         elif number in (17, 22):
             related.append(str(number))
+        all_definition_checks = {key: model for key, model in available_definition_checks().items()
+                                 if model["section"] == str(number)} if number in (1, 67, 87, 117) else {}
+        definition_checks = list(all_definition_checks)
+        terms = (DEFINITIONS_2023 if number == 1 else DEFINITIONS_PART_VIII_2023 if number == 67
+                 else DEFINITIONS_PART_IX_2023 if number == 87 else DEFINITIONS_PART_X_2023 if number == 117 else {})
+        term_inventory = [{"term": term,
+                           "status": "partial_checklist" if any(model["term"] == term for model in all_definition_checks.values()) else "paraphrased_only",
+                           "checklists": [key for key, model in all_definition_checks.items() if model["term"] == term]}
+                          for term in sorted(terms)]
         result.append({"section": str(number), "topic": topic, "version_date": "2023-12-31",
                        "source": SOURCE_2023, "citation": f"Contracts Act, Cap. 284, s. {number} (2023 revised edition)",
-                       "coverage": "definitions_paraphrased_only" if number in (1, 67, 87, 117) else "partial_formalization" if related else "indexed_only",
+                       "coverage": "definitions_partially_formalized" if definition_checks else "definitions_paraphrased_only" if number in (1, 67, 87, 117) else "partial_formalization" if related else "indexed_only",
                        "formalized_subsections": related,
-                       "provision_inventory": provision_status(number, set(related)),
-                       "definition_terms": sorted(DEFINITIONS_2023) if number == 1 else sorted(DEFINITIONS_PART_VIII_2023) if number == 67 else sorted(DEFINITIONS_PART_IX_2023) if number == 87 else sorted(DEFINITIONS_PART_X_2023) if number == 117 else []})
+                       "provision_inventory": provision_status(number, set(related), definition_checks),
+                       "definition_checklists": definition_checks,
+                       "definition_terms": sorted(terms), "definition_term_inventory": term_inventory})
     result.append({"section": "Schedule", "topic": "Currency point", "version_date": "2023-12-31",
-                   "source": SOURCE_2023, "citation": "Contracts Act, Cap. 284, Schedule (2023 revised edition)", "coverage": "indexed_only", "formalized_subsections": [],
-                   "provision_inventory": {"status": "unreviewed_partial_inventory", "provisions": [{"provision": "Schedule", "status": "indexed_only", "checklist": None}]}})
+                   "source": SOURCE_2023, "citation": SCHEDULE_2023["citation"], "coverage": "value_paraphrased_only", "formalized_subsections": [],
+                   "schedule_value": dict(SCHEDULE_2023),
+                   "provision_inventory": {"status": "unreviewed_partial_inventory", "provisions": [{"provision": "Schedule", "status": "value_paraphrased_only", "checklist": None}]}})
     return result
