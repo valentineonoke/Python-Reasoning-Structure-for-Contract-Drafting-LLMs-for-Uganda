@@ -475,7 +475,9 @@ class PledgeTests(unittest.TestCase):
                  "contract_not_rescinded_at_time_of_pledge": True, "pledgee_acted_in_good_faith": True}
         self.assertEqual(self.indicator("114(4)", **facts), "unknown")
         self.assertEqual(self.indicator("114(4)", **facts, pledgee_without_notice_of_defect_in_pledgor_title=False), "not_matched")
-        self.assertEqual(self.indicator("114(4)", **facts, pledgee_without_notice_of_defect_in_pledgor_title=True), "asserted_match")
+        self.assertEqual(self.indicator("114(4)", **facts, pledgee_without_notice_of_defect_in_pledgor_title=True), "unknown")
+        self.assertEqual(self.indicator("114(4)", **facts, pledgee_without_notice_of_defect_in_pledgor_title=True,
+                         statutory_other_goods_reference_applies=True), "asserted_match")
         self.assertIn("other goods", analyze({}, section="114(4)")["rule"]["limitations"])
 
     def test_all_pledge_rules_registered_and_condition_inputs_declared(self):

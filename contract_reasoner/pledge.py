@@ -112,12 +112,13 @@ RULES = {
         "Validity of the pledge and identification of documents are not inferred."),
     "114(4)": rule("114(4)", "Possession under unrescinded voidable contract", {
         "pledgor_obtained_possession_of_pledged_goods_under_contract_voidable_under_15_1": "The pledgor obtained possession of the pledged goods under a contract voidable under section 15(1)",
+        "statutory_other_goods_reference_applies": "The statutory reference to 'other goods' applies to the goods in the circumstances, subject to legal interpretation",
         "contract_not_rescinded_at_time_of_pledge": "The contract was not rescinded at the time of the pledge",
         "pledgee_acted_in_good_faith": "The pledgee acted in good faith",
         "pledgee_without_notice_of_defect_in_pledgor_title": "The pledgee had no notice of the defect in the pledgor's title",
-    }, all_("pledgor_obtained_possession_of_pledged_goods_under_contract_voidable_under_15_1", "contract_not_rescinded_at_time_of_pledge", "pledgee_acted_in_good_faith", "pledgee_without_notice_of_defect_in_pledgor_title"),
+    }, all_("pledgor_obtained_possession_of_pledged_goods_under_contract_voidable_under_15_1", "statutory_other_goods_reference_applies", "contract_not_rescinded_at_time_of_pledge", "pledgee_acted_in_good_faith", "pledgee_without_notice_of_defect_in_pledgor_title"),
         "The subsection addresses acquisition of good title by the pledgee under the stated circumstances.",
-        "The 2023 text refers to 'other goods'; that wording, the cross-reference, rescission, good faith and notice require legal review and are not inferred."),
+        "The 2023 text refers to 'other goods'; the meaning of that phrase and its application are a user assertion requiring legal review, not an automatically resolved condition. The cross-reference, rescission, good faith and notice also require review and are not inferred."),
     "115": rule("115", "Pledge of limited interest", {
         "person_pledged_goods_in_which_person_has_limited_interest": "The person pledged goods in which they have a limited interest",
     }, "person_pledged_goods_in_which_person_has_limited_interest", "The provision addresses validity of the pledge to the extent of that interest.",
@@ -143,3 +144,13 @@ RULES = {
 
 # Both strict comparisons cannot be true for the same sale and amount due.
 RULES["112(2)"]["conflicts"] = [["proceeds_less_than_amount_due", "proceeds_greater_than_amount_due"]]
+
+# Each branch is a separately identified conditional issue, not an outcome.
+RULES["112(2)"]["branches"] = [
+    {"id": "shortfall",
+     "condition": all_("sale_undertaken_in_accordance_with_112_1_b", "proceeds_less_than_amount_due"),
+     "source_effect_if_applicable": "The 2023 text states the pledgor is not liable for the balance when proceeds are less than the amount due."},
+    {"id": "surplus",
+     "condition": all_("sale_undertaken_in_accordance_with_112_1_b", "proceeds_greater_than_amount_due"),
+     "source_effect_if_applicable": "The 2023 text states the pledgee shall pay the surplus to the pledgor when proceeds are greater than the amount due."},
+]

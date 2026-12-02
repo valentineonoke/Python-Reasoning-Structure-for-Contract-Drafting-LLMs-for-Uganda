@@ -91,7 +91,7 @@ RULES = {
         "bailee_to_receive_no_remuneration": "The bailee is to receive no remuneration",
         "bailee_incurred_necessary_expenses_for_bailment": "The bailee incurred necessary expenses for the bailment",
     }, all_(any_("conditions_require_goods_kept_or_carried", "conditions_require_bailee_work_on_goods_for_bailor"), "bailee_to_receive_no_remuneration", "bailee_incurred_necessary_expenses_for_bailment"),
-        "The provision addresses repayment by the bailor of the necessary expenses incurred.", "Necessity, remuneration and amount are not determined."),
+        "The provision addresses repayment by the bailor of the necessary expenses incurred.", "The checklist applies the no-remuneration requirement to both stated activity alternatives; the structure of the source and that construction require legal review. Necessity, remuneration and amount are not determined."),
     "97": rule("97", "Return of bailed goods", {
         "goods_bailed_to_bailee": "Goods were bailed to the bailee",
         "bailment_time_expired": "The time for which the goods were bailed expired",

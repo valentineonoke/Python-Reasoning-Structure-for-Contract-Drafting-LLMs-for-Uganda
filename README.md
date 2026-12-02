@@ -12,6 +12,7 @@ Requires Python 3.10 or later; the core has no third-party dependencies.
 python3 -m contract_reasoner analyze --facts examples/facts.json
 python3 -m contract_reasoner analyze --rule 22 --facts examples/uncertainty-facts.json
 python3 -m contract_reasoner analyze --rule '2(1)' --facts examples/offer-communication-facts.json
+python3 -m contract_reasoner analyze --rule '112(2)' --facts examples/pledge-proceeds-facts.json
 python3 -m contract_reasoner rules --rule '2(1)'
 python3 -m contract_reasoner definitions --term acceptance
 python3 -m contract_reasoner definition-checks --check 'misrepresentation(a)'
@@ -49,6 +50,12 @@ Section 70(1) compares the extent of the guarantor's liability with the principa
 **Saved-input changes:** remove `principal_debtor_liable` from section 70(1) inputs and `whole_or_part_of_debt_unpaid_by_principal_debtor` from section 85 inputs; the API rejects these old fields rather than silently ignoring them. A match under either revised check does not establish liability, discharge, any contribution or its amount.
 
 The Python `available_rules`, `analyze` and `analyze_definition` outputs are detached copies: mutating a returned rule, definition or Act metadata does not change later calls. This is an output-isolation safeguard, not a review or an integrity guarantee against modifications to source modules.
+
+### Source-audit notes for bailment and pledge
+
+Section 96's partial checklist applies its no-remuneration qualification to both its stated activity alternatives; the construction needs legal review. The source's section 114(4) refers to “other goods.” **Saved-input change:** its checklist now asks for `statutory_other_goods_reference_applies` as a separate legal-context assertion. The code does not determine what “other goods” means or whether the reference applies; the source, interpretation and applicable law require review. Without that assertion the condition can remain unknown.
+
+For sections 27 and 112(2), analysis now also returns separate `branch_indicators` for the modeled alternatives and a conditional source-effect description for each. For example, the shortfall and surplus branches in section 112(2) have different effects in the 2023 text. Effects are stated **only if applicable**; even an `asserted_match` is a match to unverified user assertions, not a finding of entitlement or liability. An unknown branch is not resolved, and an equal-proceeds case is not covered by those branches. Section 112(2)'s unusual negative wording for a shortfall remains subject to verification.
 
 ## Continuous auto-continue worker
 

@@ -96,6 +96,17 @@ def analyze(facts, version_date="2023-12-31", section=None):
         summary = "Insufficient information to assess all modeled elements."
     else:
         summary = "All modeled elements were asserted, not independently verified; this is not a validity determination."
-    return {"act": deepcopy(act), "rule": rule, "definitions": deepcopy(definitions),
-            "checks": checks, "condition_indicator": indicator, "summary": summary,
-            "disclaimer": "Research prototype, not legal advice. Consult a qualified Ugandan lawyer and verify all authorities and their current treatment."}
+    report = {"act": deepcopy(act), "rule": rule, "definitions": deepcopy(definitions),
+              "checks": checks, "condition_indicator": indicator, "summary": summary,
+              "disclaimer": "Research prototype, not legal advice. Consult a qualified Ugandan lawyer and verify all authorities and their current treatment."}
+    if "branches" in rule:
+        branches = []
+        for branch in rule["branches"]:
+            branch_value = evaluate_condition(branch["condition"], facts)
+            branches.append({"id": branch["id"],
+                             "indicator": "asserted_match" if branch_value is True else "not_matched" if branch_value is False else "unknown",
+                             "source_effect_if_applicable": branch["source_effect_if_applicable"]})
+        report["branch_indicators"] = branches
+        report["branch_notice"] = ("Branch effects describe source wording only if applicable; indicators reflect user assertions, "
+                                   "not verified facts, legal conclusions or entitlement. Unknown branches are not determined to apply or fail.")
+    return report

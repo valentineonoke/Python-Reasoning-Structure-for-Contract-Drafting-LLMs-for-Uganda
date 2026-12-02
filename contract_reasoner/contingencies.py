@@ -62,3 +62,12 @@ RULES = {
     }, "agreement_contingent_on_impossible_event_happening", "The provision addresses voidness whether or not the parties knew the event was impossible when making the agreement.", "Impossibility and the governing version must be verified."),
 }
 RULES["27"]["conflicts"] = [["event_has_happened", "event_has_become_impossible"]]
+
+RULES["27"]["branches"] = [
+    {"id": "event_happened",
+     "condition": all_("contract_contingent_on_uncertain_future_event_happening", "event_has_happened"),
+     "source_effect_if_applicable": "The section's event-happening condition is addressed; other conditions of enforceability remain to be reviewed."},
+    {"id": "event_impossible",
+     "condition": all_("contract_contingent_on_uncertain_future_event_happening", "event_has_become_impossible"),
+     "source_effect_if_applicable": "The section states that the contract becomes void when the event becomes impossible."},
+]
