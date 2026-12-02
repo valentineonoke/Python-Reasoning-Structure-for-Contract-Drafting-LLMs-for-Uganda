@@ -270,7 +270,12 @@ def process_cycle(manifest, root, output, workers=2, allow_send_data=False, retr
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Resumable Cap. 284 review backlog and optional model-draft worker")
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "workforce":
+        from .act_workforce import main as workforce_main
+        return workforce_main(argv[1:])
+    parser = argparse.ArgumentParser(description="Resumable Cap. 284 review backlog and optional model-draft worker",
+                                     epilog="For the multi-Act workforce (up to 200 concurrent tasks), run: python -m contract_reasoner.auto_continue workforce --help")
     parser.add_argument("--manifest", required=True, help="local draft-job JSON manifest")
     parser.add_argument("--root", required=True, help="root for locally authorised source text")
     parser.add_argument("--output", required=True, help="local output directory; do not commit drafts")

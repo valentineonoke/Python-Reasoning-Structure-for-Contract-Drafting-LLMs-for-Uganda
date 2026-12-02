@@ -1,0 +1,45 @@
+{
+  "schema": "contract-act-catalog-v1",
+  "acts": [
+    {
+      "enabled": false,
+      "id": "uganda-contracts-cap-284",
+      "title": "Contracts Act",
+      "citation": "Contracts Act, Cap. 284",
+      "jurisdiction": "Uganda",
+      "version_date": "2023-12-31",
+      "roles": ["source_audit", "issue_spotting", "exceptions", "drafting", "test_design", "cross_references"],
+      "provisions": [
+        {
+          "id": "section-9-1",
+          "label": "9(1)",
+          "text_path": "contracts-cap284-section-9-1.txt",
+          "source_url": "https://ulii.org/akn/ug/act/2010/7/eng@2023-12-31",
+          "rights_confirmed": false,
+          "ai_input_permitted": false,
+          "rights_note": "Example only. Independently obtain permission for local processing and AI input before using any source."
+        }
+      ]
+    },
+    {
+      "enabled": false,
+      "id": "next-contract-related-act",
+      "title": "Replace with the next actual Act title",
+      "citation": "Replace with the verified Act citation",
+      "jurisdiction": "Uganda",
+      "version_date": "2023-12-31",
+      "roles": ["source_audit", "issue_spotting", "exceptions", "drafting", "test_design", "cross_references"],
+      "provisions": [
+        {
+          "id": "section-example",
+          "label": "Replace with actual provision identifier",
+          "text_path": "replace-with-authorised-excerpt.txt",
+          "source_url": "https://example.org/replace-with-verified-source",
+          "rights_confirmed": false,
+          "ai_input_permitted": false,
+          "rights_note": "Example only. Verify this Act, edition, source, local-processing rights and AI-input rights."
+        }
+      ]
+    }
+  ]
+}
