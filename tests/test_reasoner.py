@@ -31,7 +31,9 @@ class ReasoningTests(unittest.TestCase):
 
     def test_true_is_not_a_legal_determination(self):
         keys = [check["key"] for check in analyze({})["checks"]]
-        self.assertIn("not a validity determination", analyze(dict.fromkeys(keys, True))["summary"])
+        result = analyze(dict.fromkeys(keys, True))
+        self.assertEqual(result["condition_indicator"], "asserted_match")
+        self.assertIn("legal consequence is not determined", result["summary"])
 
     def test_definition_scope(self):
         from contract_reasoner.statute import DEFINITIONS_2023
@@ -61,13 +63,16 @@ class ReasoningTests(unittest.TestCase):
         self.assertIn("Insufficient", result["summary"])
         self.assertEqual(result["rule"]["section"], "22")
         result = analyze({"contract_entered_due_to_mistake_about_ugandan_law": True}, section="17")
-        self.assertIn("not independently verified", result["summary"])
+        self.assertEqual(result["condition_indicator"], "asserted_match")
+        self.assertIn("legal consequence is not determined", result["summary"])
         self.assertEqual(analyze({}, section="170")["condition_indicator"], "unknown")
         with self.assertRaises(ValueError):
             analyze({}, "2010-05-28", "17")
 
     def test_false_and_invalid_inputs(self):
-        self.assertIn("disputed", analyze({"capacity": False})["summary"])
+        result = analyze({"capacity": False})
+        self.assertEqual(result["condition_indicator"], "not_matched")
+        self.assertEqual(next(item for item in result["checks"] if item["key"] == "capacity")["status"], "disputed_or_absent")
         for bad in ({"capacity": 1}, {"capacity": "false"}, {"typo": True}, []):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 analyze(bad)

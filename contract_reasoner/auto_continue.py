@@ -19,6 +19,8 @@ from urllib.request import Request, build_opener, HTTPRedirectHandler
 
 from .case_pipeline import atomic_json, stable_url
 from .coverage import section_index
+from .definition_checks import available_definition_checks
+from .reasoning import available_rules
 
 SCHEMA_VERSION = 1
 MAX_INPUT_BYTES = 80_000
@@ -39,14 +41,19 @@ def scan_backlog(output):
     directory.mkdir(parents=True, exist_ok=True)
     created = 0
     queue = []
+    rules = available_rules()
+    definition_checks = available_definition_checks()
     for entry in section_index():
-        packet = {"schema": "cap284-review-packet-v1", "version_date": entry["version_date"],
+        packet = {"schema": "cap284-review-packet-v2", "version_date": entry["version_date"],
                   "section": entry["section"], "topic": entry["topic"], "citation": entry["citation"],
                   "source": entry["source"], "coverage": entry["coverage"],
                   "provision_inventory": entry["provision_inventory"],
                   "formalized_subsections": entry["formalized_subsections"],
                   "definition_checklists": entry.get("definition_checklists", []),
                   "definition_term_inventory": entry.get("definition_term_inventory", []),
+                  # Hashes are change signals only, not review, provenance or legal verification.
+                  "checklist_fingerprints": {key: digest(rules[key]) for key in entry["formalized_subsections"]},
+                  "definition_checklist_fingerprints": {key: digest(definition_checks[key]) for key in entry.get("definition_checklists", [])},
                   "schedule_value": entry.get("schedule_value"),
                   "status": "review_required",
                   "notice": "Unreviewed, incomplete index. Check all provisions, including existing checklists; this packet is not a legal rule or completeness certification."}

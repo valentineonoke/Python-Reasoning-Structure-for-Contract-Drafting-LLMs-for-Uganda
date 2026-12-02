@@ -71,6 +71,35 @@ class AutoContinueTests(unittest.TestCase):
             terms = {item["term"]: item for item in packet["definition_term_inventory"]}
             self.assertEqual(terms[term]["checklists"], [identifier])
 
+    def test_review_packet_refreshes_on_existing_checklist_content_changes(self):
+        self.assertEqual(self.cycle()["backlog_packets_created"], 171)
+        def packets():
+            queue = json.loads((self.output / "queue.json").read_text())
+            return {item["section"]: item["packet"] for item in queue["items"]}
+        before = packets()
+        altered_rules = worker.available_rules()
+        altered_rules["6(1)"] = {**altered_rules["6(1)"], "limitations": "Synthetic changed content"}
+        with patch.object(worker, "available_rules", return_value=altered_rules):
+            self.assertEqual(self.cycle()["backlog_packets_created"], 1)
+            after_rule = packets()
+            self.assertNotEqual(before["6"], after_rule["6"])
+            self.assertEqual(before["7"], after_rule["7"])
+            packet = json.loads((self.output / after_rule["6"]).read_text())
+            self.assertEqual(packet["checklist_fingerprints"]["6(1)"], worker.digest(altered_rules["6(1)"]))
+            self.assertEqual(self.cycle()["backlog_packets_created"], 0)
+        # Do not discard old packets; restoring original content reuses the old one.
+        self.assertEqual(self.cycle()["backlog_packets_created"], 0)
+        self.assertEqual(packets()["6"], before["6"])
+        altered_defs = worker.available_definition_checks()
+        altered_defs["s117:agent"]["limitations"] = "Synthetic revised content"
+        with patch.object(worker, "available_definition_checks", return_value=altered_defs):
+            self.assertEqual(self.cycle()["backlog_packets_created"], 1)
+            after_def = packets()
+            self.assertNotEqual(after_def["117"], before["117"])
+            self.assertEqual(after_def["87"], before["87"])
+            packet = json.loads((self.output / after_def["117"]).read_text())
+            self.assertEqual(packet["definition_checklist_fingerprints"]["s117:agent"], worker.digest(altered_defs["s117:agent"]))
+
     def test_disabled_template_needs_no_rights_or_source(self):
         self.write_manifest([{"enabled": False}])
         with patch.object(worker, "request_proposal") as request:

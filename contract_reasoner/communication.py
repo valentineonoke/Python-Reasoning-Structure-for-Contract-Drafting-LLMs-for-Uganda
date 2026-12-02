@@ -81,7 +81,7 @@ RULES = {
         "reasonable_time_lapsed": "A reasonable time has lapsed",
         "no_acceptance_communicated": "Acceptance was not communicated during that time",
     }, any_("prescribed_time_lapsed", all_("no_time_prescribed", "reasonable_time_lapsed", "no_acceptance_communicated")),
-        "The Act lists lapse of the prescribed time, or of reasonable time without communicated acceptance if none is prescribed, as a mode of revocation.", "Check whether acceptance was already complete before treating lapse as relevant."),
+        "The Act lists lapse of the prescribed time, or of reasonable time without communicated acceptance if none is prescribed, as a mode of revocation.", "The source attaches 'without communication of the acceptance' to the reasonable-time branch; whether it also qualifies prescribed time requires legal review. Check whether acceptance was already complete before treating lapse as relevant."),
     "5(c)": rule("5(c)", "Revocation by failure of condition precedent", {
         "acceptor_failed_condition_precedent": "The acceptor failed to fulfil a condition precedent to acceptance",
     }, "acceptor_failed_condition_precedent", "The Act lists failure to fulfil a condition precedent as a mode of revocation."),
@@ -96,11 +96,9 @@ RULES = {
         "no_manner_prescribed": "The offer prescribes no manner of acceptance",
         "manner_usual_and_reasonable": "Acceptance is expressed in a usual and reasonable manner",
         "manner_prescribed": "The offer prescribes a manner of acceptance",
-        "acceptance_in_prescribed_manner": "Acceptance is expressed in the prescribed manner",
-        "offeror_deemed_to_accept_manner_under_6_3": "The offeror is deemed to have accepted the manner under section 6(3)",
-    }, all_("acceptance_absolute", "acceptance_unqualified", any_(all_("no_manner_prescribed", "manner_usual_and_reasonable"), all_("manner_prescribed", any_("acceptance_in_prescribed_manner", "offeror_deemed_to_accept_manner_under_6_3")))),
-        "The provision addresses when an offer is converted into a promise.",
-        "Sections 6(2)–(3) deal with a prescribed manner. Any deemed acceptance is a user assertion, not inferred from the other checklists. Contradictory inputs require review."),
+    }, all_("acceptance_absolute", "acceptance_unqualified", any_(all_("no_manner_prescribed", "manner_usual_and_reasonable"), "manner_prescribed")),
+        "The subsection describes absolute, unqualified acceptance and a usual and reasonable manner, except where the offer prescribes the manner.",
+        "This partial check represents the express exception in section 6(1)(b); it does not determine whether a prescribed manner was followed, whether a demand was made, or whether the manner was deemed accepted. Review sections 6(2)–(3) separately; their operation is not inferred and this is not a promise-formation determination."),
     "6(2)": rule("6(2)", "Demand for acceptance in prescribed manner", {
         "manner_prescribed": "The offer prescribes a manner of acceptance",
         "acceptance_not_in_prescribed_manner": "Acceptance was not made in the prescribed manner",

@@ -88,13 +88,6 @@ def analyze(facts, version_date="2023-12-31", section=None):
             False: "The modeled condition does not match the user's assertions; the legal consequence is not determined.",
             None: "Insufficient information to assess the modeled condition; the legal consequence is not determined.",
         }[value]
-    elif rule["section"] in ("17", "22"):
-        if any(c["value"] is False for c in checks):
-            summary = "At least one issue-spotting condition is reported absent or disputed; no legal conclusion is made."
-        elif any(c["value"] is None for c in checks):
-            summary = "Insufficient information to assess the modeled issue-spotting conditions."
-        else:
-            summary = "All issue-spotting conditions were asserted, not independently verified; legal review is required."
     elif any(c["value"] is False for c in checks):
         summary = "At least one modeled element is reported absent or disputed; investigate before reaching a conclusion."
     elif any(c["value"] is None for c in checks):

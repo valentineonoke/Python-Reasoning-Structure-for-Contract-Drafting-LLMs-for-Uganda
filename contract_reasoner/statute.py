@@ -41,7 +41,10 @@ ACT_2023 = {
     "source": "https://ulii.org/akn/ug/act/2010/7/eng@2023-12-31",
     "version_warning": "Source as at 31 December 2023; check later changes and law applicable at the relevant date.",
 }
-RULE_2023 = {**RULES["10(1)"], "section": "9(1)"}
+RULE_2023 = {**RULES["10(1)"], "section": "9(1)",
+             "condition": {"all": list(RULES["10(1)"]["elements"])},
+             "possible_consequence": "The subsection describes an agreement amounting to a contract in the stated circumstances.",
+             "limitations": "Unreviewed, partial issue checklist; this is not a validity determination. Other provisions, exceptions, factual findings and case law apply. Verify the applicable edition."}
 # Concise paraphrases are a navigation aid, not substitutes for the full
 # definitions. Section 1 applies unless the context otherwise requires.
 DEFINITIONS_2023 = {
@@ -150,12 +153,16 @@ ADDITIONAL_RULES_2023 = {
         "section": "17",
         "description": "An agreement entered into by mistake about a law in force in Uganda is addressed by the mistake-of-law provision.",
         "elements": {"contract_entered_due_to_mistake_about_ugandan_law": "Contract entered into by mistake concerning a law in force in Uganda"},
-        "limitations": "An asserted element flags a possible issue only. Verify the wording, applicable law, judicial interpretation and all relevant facts.",
+        "condition": "contract_entered_due_to_mistake_about_ugandan_law",
+        "possible_consequence": "The 2023 subsection states that a contract entered into by mistake in respect of a law in force in Uganda is void.",
+        "limitations": "The 2023 source's void wording requires verification against authoritative text, amendments, applicable law and judicial interpretation; no mistake, causation, legal effect or voidness is determined by this checklist.",
     },
     "22": {
         "section": "22",
         "description": "The uncertainty provision addresses an agreement whose meaning is neither certain nor capable of being made certain.",
         "elements": {"meaning_not_certain": "The agreement's meaning is not certain", "meaning_not_capable_of_being_made_certain": "The meaning is not capable of being made certain"},
-        "limitations": "An asserted element flags a possible issue only. Verify the wording, applicable law, judicial interpretation and all relevant facts.",
+        "condition": {"all": ["meaning_not_certain", "meaning_not_capable_of_being_made_certain"]},
+        "possible_consequence": "The section describes an agreement with meaning neither certain nor capable of being made certain as void.",
+        "limitations": "This is a partial interpretation of the wording; ascertainment, applicable law and judicial interpretation require review. No voidness is determined.",
     },
 }

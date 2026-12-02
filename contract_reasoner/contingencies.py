@@ -15,7 +15,8 @@ RULES = {
     "24(2)": rule("24(2)", "Supervening impossibility or unlawfulness", {
         "contract_to_do_act": "There is a contract to do an act",
         "act_becomes_impossible_or_unlawful_after_contract": "The act becomes impossible or unlawful after the contract is made",
-    }, all_("contract_to_do_act", "act_becomes_impossible_or_unlawful_after_contract"), "The subsection addresses a contract becoming void when the specified event occurs.", "Consult the complete statutory language, including its reference to events the promisor could not prevent, and section 65 on frustration; causation and exceptions are not inferred."),
+        "act_becomes_impossible_or_unlawful_due_to_event_promisor_could_not_prevent": "The act becomes impossible or unlawful because of an event the promisor could not prevent",
+    }, all_("contract_to_do_act", any_("act_becomes_impossible_or_unlawful_after_contract", "act_becomes_impossible_or_unlawful_due_to_event_promisor_could_not_prevent")), "The subsection addresses a contract becoming void in the stated circumstances.", "The 2023 wording joins an after-contract branch and an event-the-promisor-could-not-prevent branch with 'or'; the relationship, timing and legal construction require review. Consult section 24(4), section 65 and applicable law; causation and exceptions are not inferred."),
     "24(3)": rule("24(3)", "Loss caused by promise to perform impossible act", {
         "promise_to_do_act": "A person promised to do an act",
         "promisor_knew_or_reasonable_diligence_could_know_impossible": "The promisor knew or with reasonable diligence could have known performance was impossible",
