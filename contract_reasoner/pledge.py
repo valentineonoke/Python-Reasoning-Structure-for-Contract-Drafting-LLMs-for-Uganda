@@ -33,19 +33,19 @@ RULES = {
         "retention_for_performance_of_promise": "Retention is for performance of a promise",
     }, all_("goods_pledged_to_pledgee", any_("retention_for_payment_of_debt", "retention_for_performance_of_promise")),
         "The paragraph addresses retention of pledged goods for payment of a debt or performance of a promise.",
-        "Section 110 limits retention outside the purpose for which goods were pledged; this checklist does not establish an enforceable lien."),
+        "Section 109's introduction and joined 'and' structure require legal review; separate paragraph checks do not decide whether the listed matters operate independently. Section 110 also requires review. This checklist does not establish an enforceable lien."),
     "109(b)": rule("109(b)", "Retention for interest on debt", {
         "goods_pledged_to_pledgee": "The goods were pledged to the pledgee",
         "retention_for_interest_on_debt": "Retention is for interest on the debt",
     }, all_("goods_pledged_to_pledgee", "retention_for_interest_on_debt"),
-        "The paragraph addresses retention of pledged goods for interest on the debt.", "Existence and extent of any interest and section 110 require review."),
+        "The paragraph addresses retention of pledged goods for interest on the debt.", "Section 109's introduction and joined 'and' structure require legal review; separate paragraph checks do not decide whether the listed matters operate independently. Existence and extent of any interest and section 110 require review."),
     "109(c)": rule("109(c)", "Retention for necessary pledge expenses", {
         "goods_pledged_to_pledgee": "The goods were pledged to the pledgee",
         "pledgee_incurred_necessary_possession_or_preservation_expenses": "The pledgee incurred necessary expenses for possession or preservation of the pledged goods",
         "retention_for_those_expenses": "Retention is for those expenses",
     }, all_("goods_pledged_to_pledgee", "pledgee_incurred_necessary_possession_or_preservation_expenses", "retention_for_those_expenses"),
         "The paragraph addresses retention for necessary expenses of possession or preservation incurred by the pledgee.",
-        "Necessity and amount are not determined; section 111 separately addresses extraordinary expenses."),
+        "Section 109's introduction and joined 'and' structure require legal review; separate paragraph checks do not decide whether the listed matters operate independently. Necessity and amount are not determined; section 111 separately addresses extraordinary expenses."),
     "110(1)": rule("110(1)", "Retention outside pledge purpose", {
         "goods_pledged_to_pledgee": "The goods were pledged to the pledgee",
         "retention_not_for_purpose_of_pledge": "Retention is not for the purpose for which the goods were pledged",
@@ -122,14 +122,15 @@ RULES = {
     "115": rule("115", "Pledge of limited interest", {
         "person_pledged_goods_in_which_person_has_limited_interest": "The person pledged goods in which they have a limited interest",
     }, "person_pledged_goods_in_which_person_has_limited_interest", "The provision addresses validity of the pledge to the extent of that interest.",
-        "The existence and scope of the interest and effect on third parties require review."),
+        "The 2023 web transcription contains apparent typographical errors in this section; verify authoritative text. The existence and scope of the interest and effect on third parties require review."),
     "116(1)": rule("116(1)", "Bailee's remedies against third person", {
         "third_person_wrongfully_deprived_bailee_of_use": "A third person wrongfully deprived the bailee of use of bailed goods",
         "third_person_wrongfully_deprived_bailee_of_possession": "A third person wrongfully deprived the bailee of possession of bailed goods",
         "third_person_damaged_bailed_goods": "A third person damaged the bailed goods",
-    }, any_("third_person_wrongfully_deprived_bailee_of_use", "third_person_wrongfully_deprived_bailee_of_possession", "third_person_damaged_bailed_goods"),
+        "statutory_damage_branch_applies": "The damage falls within section 116(1), under an independently assessed interpretation of the statutory wording",
+    }, any_("third_person_wrongfully_deprived_bailee_of_use", "third_person_wrongfully_deprived_bailee_of_possession", all_("third_person_damaged_bailed_goods", "statutory_damage_branch_applies")),
         "The subsection addresses the bailee using remedies the owner could have used if the bailment had not been made.",
-        "Wrongfulness, damage and available owner remedies are not decided."),
+        "Whether the word 'wrongfully' also qualifies the damage alternative requires legal interpretation. The damage-branch applicability assertion does not resolve that question; wrongfulness, damage and available owner remedies are not decided."),
     "116(2)": rule("116(2)", "Suit by bailor or bailee", {
         "deprivation_or_damage_under_116_1": "There was deprivation or damage by a third person under section 116(1)",
         "claimant_is_bailor_or_bailee": "The claimant is the bailor or bailee",

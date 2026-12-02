@@ -76,9 +76,9 @@ RULES = {
         "mixture_under_95_2": "The bailee mixed the goods without consent under section 95(2), including its separability condition",
         "separation_or_division_expenses": "Expenses of separation or division were incurred",
         "damage_arose_from_mixture": "Damage arose from the mixture",
-    }, all_("mixture_under_95_2", any_("separation_or_division_expenses", "damage_arose_from_mixture")),
-        "The subsection addresses the bailee bearing separation or division expenses and damage arising from the mixture.",
-        "Assess the underlying conditions, expenses, damage and causation separately; this does not calculate an award."),
+    }, "mixture_under_95_2",
+        "The subsection addresses the bailee bearing the expenses of separation or division and any damage arising from the mixture.",
+        "The source does not expressly require expenses to have already been incurred before raising the issue. The optional expense branch concerns incurred expenses only and does not decide a prospective obligation. Assess the underlying conditions, expenses, damage and causation separately; this does not calculate an award."),
     "95(4)": rule("95(4)", "Inseparable mixture without consent", {
         "bailee_mixed_bailor_goods_with_own_goods": "The bailee mixed the bailor's goods with their own goods",
         "mixture_without_bailor_consent": "The mixture was without the bailor's consent",
@@ -150,7 +150,7 @@ RULES = {
         "trouble_or_expense_to_preserve_goods_and_find_owner": "The trouble or expense was to preserve the goods and find the owner",
     }, all_("finder_voluntarily_incurred_trouble_or_expense", "trouble_or_expense_to_preserve_goods_and_find_owner"),
         "The subsection addresses the absence of a right to sue the owner for compensation for such voluntary trouble and expense.",
-        "The precise statutory wording and the separate reward provisions in subsections (2)–(3) require review."),
+        "The source refers to trouble and expense incurred to preserve the goods and find the owner. This checklist uses a combined assertion and does not decide whether 'and' requires both kinds of outlay or both purposes in every case. The wording and separate reward provisions in subsections (2)–(3) require review."),
     "105(2)": rule("105(2)", "Retention pending compensation where reward offered", {
         "owner_offered_specific_reward_for_return_of_lost_goods": "The owner offered a specific reward for return of the lost goods",
         "finder_has_not_received_compensation": "The finder has not received the compensation",
@@ -172,3 +172,13 @@ RULES = {
         "The provision addresses when a finder may sell the goods in the specified circumstances.",
         "The model treats the common-sale qualification as applying to both owner alternatives; verify the source wording and construction. No value, demand or sale entitlement is determined."),
 }
+
+# These optional indicators do not exhaust the subsection's prospective scope.
+RULES["95(3)"]["branches"] = [
+    {"id": "incurred_separation_expenses",
+     "condition": all_("mixture_under_95_2", "separation_or_division_expenses"),
+     "source_effect_if_applicable": "The subsection addresses the bailee bearing expenses of separation or division; this branch concerns expenses asserted to have been incurred."},
+    {"id": "damage",
+     "condition": all_("mixture_under_95_2", "damage_arose_from_mixture"),
+     "source_effect_if_applicable": "The subsection addresses the bailee bearing damage arising from the mixture."},
+]

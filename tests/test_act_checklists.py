@@ -356,7 +356,7 @@ class BailmentTests(unittest.TestCase):
         self.assertEqual(self.indicator("95(2)", **base, goods_in_mixture_can_be_separated_or_divided=True), "asserted_match")
         self.assertEqual(self.indicator("95(2)", **base, goods_in_mixture_can_be_separated_or_divided=False), "not_matched")
         self.assertEqual(self.indicator("95(4)", **base, cannot_separate_bailed_goods_and_deliver_them_back=True), "asserted_match")
-        self.assertEqual(self.indicator("95(3)", mixture_under_95_2=True), "unknown")
+        self.assertEqual(self.indicator("95(3)", mixture_under_95_2=True), "asserted_match")
         self.assertEqual(self.indicator("95(3)", mixture_under_95_2=True, damage_arose_from_mixture=True), "asserted_match")
 
     def test_termination_alternatives_do_not_imply_gratuitous(self):
@@ -398,7 +398,8 @@ class BailmentTests(unittest.TestCase):
         for section, model in RULES.items():
             with self.subTest(section=section):
                 self.assertIn(section, available_rules())
-                self.assertEqual(leaves(model["condition"]), set(model["elements"]))
+                all_leaves = leaves(model["condition"]) | set().union(*(leaves(branch["condition"]) for branch in model.get("branches", [])))
+                self.assertEqual(all_leaves, set(model["elements"]))
                 self.assertEqual(self.indicator(section), "unknown")
                 self.assertEqual(self.indicator(section, **dict.fromkeys(model["elements"], True)), "asserted_match")
                 self.assertEqual(self.indicator(section, **dict.fromkeys(model["elements"], False)), "not_matched")
