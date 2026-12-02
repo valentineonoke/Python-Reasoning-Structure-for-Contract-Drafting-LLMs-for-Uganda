@@ -707,7 +707,10 @@ class AgencyDutiesTests(unittest.TestCase):
         for section, model in RULES.items():
             with self.subTest(section=section):
                 self.assertIn(section, available_rules())
-                self.assertEqual(leaves(model["condition"]), set(model["elements"]))
+                referenced = leaves(model["condition"])
+                for branch in model.get("branches", []):
+                    referenced |= leaves(branch["condition"])
+                self.assertEqual(referenced, set(model["elements"]))
                 self.assertEqual(self.indicator(section), "unknown")
                 self.assertEqual(self.indicator(section, **dict.fromkeys(model["elements"], True)), "asserted_match")
                 self.assertEqual(self.indicator(section, **dict.fromkeys(model["elements"], False)), "not_matched")

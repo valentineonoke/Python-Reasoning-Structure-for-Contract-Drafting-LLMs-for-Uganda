@@ -98,8 +98,9 @@ RULES = {
         "The provision addresses the principal compensating the agent for such injury.", "Fault, injury, causation and amount are not determined."),
     "158": rule("158", "Contract and obligations through agent", {
         "contract_entered_into_through_agent": "A contract was entered into through an agent",
-    }, "contract_entered_into_through_agent", "The provision addresses enforcement and legal consequences of the contract and obligations arising from acts done by the agent under it as if entered into or done by the principal.",
-        "Authority, validity and other applicable limits are not inferred."),
+        "obligations_arise_from_agent_acts_under_contract": "Obligations arise from acts done by the agent under that contract",
+    }, "contract_entered_into_through_agent", "The provision addresses enforcement and legal consequences of a contract entered into through an agent, and separately of obligations arising from the agent's acts under that contract, as if entered into or done by the principal.",
+        "The obligation branch requires a separate assertion; a contract alone does not establish that such acts or obligations exist. The source joins the contract and obligations wording with 'and'; the relationship between these issues requires review. Authority, validity, enforceability, existence of obligations and other applicable limits are not inferred."),
     "159(1)": rule("159(1)", "Separable acts exceeding authority", {
         "agent_did_more_than_authorised": "The agent did more than authorised",
         "authorised_part_can_be_separated_from_unauthorised_part": "The authorised part can be separated from the unauthorised part",
@@ -116,7 +117,7 @@ RULES = {
         "information_obtained_by_agent_in_course_of_business_for_principal": "The agent obtained information in the course of business transacted for the principal",
     }, any_("notice_given_to_agent_in_course_of_business_for_principal", "information_obtained_by_agent_in_course_of_business_for_principal"),
         "The provision addresses legal consequences between the principal and a third party as if notice or information had been given to or obtained by the principal.",
-        "The source, course of business and applicable consequences require review."),
+        "The source, course of business and applicable consequences require review; a notice is not inferred from information obtained or vice versa."),
     "161": rule("161", "Agent enforcing or being bound on principal's behalf", {
         "agent_entered_contract_on_behalf_of_principal": "The agent entered the contract on the principal's behalf",
         "no_contract_to_contrary": "There is no contract to the contrary",
@@ -244,6 +245,22 @@ RULES["150(1)"]["branches"] = [
     {"id": "remuneration",
      "condition": all_("agent_received_sums_on_principal_account_in_agency_business", "remuneration_payable_to_agent"),
      "source_effect_if_applicable": "The subsection addresses retention for remuneration payable to the agent for acting as agent."},
+]
+RULES["158"]["branches"] = [
+    {"id": "contract",
+     "condition": "contract_entered_into_through_agent",
+     "source_effect_if_applicable": "The provision addresses enforcement and legal consequences of the contract as if entered into by the principal."},
+    {"id": "obligations_from_acts",
+     "condition": all_("contract_entered_into_through_agent", "obligations_arise_from_agent_acts_under_contract"),
+     "source_effect_if_applicable": "The provision addresses enforcement and legal consequences of obligations arising from acts done by the agent under the contract as if done by the principal."},
+]
+RULES["160"]["branches"] = [
+    {"id": "notice_given",
+     "condition": "notice_given_to_agent_in_course_of_business_for_principal",
+     "source_effect_if_applicable": "The provision addresses notice to the agent having, between principal and third party, the same legal consequences as notice given to the principal."},
+    {"id": "information_obtained",
+     "condition": "information_obtained_by_agent_in_course_of_business_for_principal",
+     "source_effect_if_applicable": "The provision addresses information obtained by the agent having, between principal and third party, the same legal consequences as information obtained by the principal."},
 ]
 RULES["162(1)"]["branches"] = [
     {"id": "principal_performance",
