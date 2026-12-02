@@ -212,3 +212,23 @@ RULES = {
         "The provision addresses the Minister's power to amend the Schedule by statutory instrument with Cabinet approval.",
         "This checklist does not establish that an amendment was validly made, commenced or is in force; verify the law applicable at the relevant time."),
 }
+
+# Separate conditional indicators keep distinct consequences distinguishable.
+RULES["144(2)"]["branches"] = [
+    {"id": "loss", "condition": all_("agent_acted_contrary_to_144_1", "loss_suffered"),
+     "source_effect_if_applicable": "The subsection addresses the agent making good loss to the principal."},
+    {"id": "profit", "condition": all_("agent_acted_contrary_to_144_1", "profit_accrued"),
+     "source_effect_if_applicable": "The subsection addresses the agent accounting for accrued profit."},
+]
+RULES["145(2)"]["branches"] = [
+    {"id": "direct_consequence", "condition": all_("agent_neglect_lack_of_skill_or_misconduct", "direct_consequence_to_principal"),
+     "source_effect_if_applicable": "The subsection addresses compensation for direct consequences of the agent's own neglect, lack of skill or misconduct."},
+    {"id": "indirect_or_remote_loss", "condition": all_("agent_neglect_lack_of_skill_or_misconduct", "loss_or_damage_indirectly_or_remotely_caused"),
+     "source_effect_if_applicable": "The subsection excludes compensation in respect of loss or damage indirectly or remotely caused by that conduct."},
+]
+RULES["165"]["branches"] = [
+    {"id": "agent_induced", "condition": all_("person_contracts_with_agent", "person_induced_agent_to_believe_only_principal_liable"),
+     "source_effect_if_applicable": "The provision addresses not subsequently holding the agent liable when the agent was induced to act on the stated belief."},
+    {"id": "principal_induced", "condition": all_("person_contracts_with_agent", "person_induced_principal_to_believe_only_agent_liable"),
+     "source_effect_if_applicable": "The provision addresses not subsequently holding the principal liable when the principal was induced to act on the stated belief."},
+]

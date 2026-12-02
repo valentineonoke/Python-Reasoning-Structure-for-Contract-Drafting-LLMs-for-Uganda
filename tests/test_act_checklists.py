@@ -556,8 +556,8 @@ class AgencyTests(unittest.TestCase):
                          nature_of_agency_allows_subagent=True), "asserted_match")
         self.assertIn("125(4)", analyze({}, section="124(2)")["rule"]["limitations"])
         self.assertIn("124", analyze({}, section="125(4)")["rule"]["limitations"])
-        self.assertEqual(self.indicator("125(3)", subagent_acts_in_question=True), "unknown")
-        self.assertEqual(self.indicator("125(3)", subagent_acts_in_question=True, no_fraud_or_wilful_wrongdoing=False), "not_matched")
+        self.assertEqual(self.indicator("125(3)", subagent_acts_in_question=True), "asserted_match")
+        self.assertEqual(self.indicator("125(3)", subagent_acts_in_question=True, no_fraud_or_wilful_wrongdoing=False), "asserted_match")
 
     def test_ratification_knowledge_and_third_party_rights(self):
         self.assertEqual(self.indicator("129(1)", act_done_by_person_on_behalf_of_another=True,
@@ -602,7 +602,8 @@ class AgencyTests(unittest.TestCase):
         for section, model in RULES.items():
             with self.subTest(section=section):
                 self.assertIn(section, available_rules())
-                self.assertEqual(leaves(model["condition"]), set(model["elements"]))
+                all_leaves = leaves(model["condition"]) | set().union(*(leaves(branch["condition"]) for branch in model.get("branches", [])))
+                self.assertEqual(all_leaves, set(model["elements"]))
                 self.assertEqual(self.indicator(section), "unknown")
                 self.assertEqual(self.indicator(section, **dict.fromkeys(model["elements"], True)), "asserted_match")
                 self.assertEqual(self.indicator(section, **dict.fromkeys(model["elements"], False)), "not_matched")

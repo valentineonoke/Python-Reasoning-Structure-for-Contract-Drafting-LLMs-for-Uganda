@@ -100,7 +100,10 @@ class CommunicationTests(unittest.TestCase):
             if "condition" not in rule:
                 continue
             with self.subTest(name=name):
-                self.assertEqual(leaves(rule["condition"]), set(rule["elements"]))
+                condition_leaves = leaves(rule["condition"])
+                branch_leaves = set().union(*(leaves(branch["condition"]) for branch in rule.get("branches", [])))
+                self.assertTrue(condition_leaves.issubset(rule["elements"]))
+                self.assertEqual(condition_leaves | branch_leaves, set(rule["elements"]))
                 self.assertEqual(analyze({}, section=name)["condition_indicator"], "unknown")
                 # Every fact must be a bool or null, never an inferred finding.
                 key = next(iter(rule["elements"]))

@@ -81,9 +81,9 @@ RULES = {
     "125(3)": rule("125(3)", "Sub-agent's responsibility and exceptions", {
         "subagent_acts_in_question": "The sub-agent's acts are in question",
         "no_fraud_or_wilful_wrongdoing": "The case does not involve fraud or wilful wrongdoing",
-    }, all_("subagent_acts_in_question", "no_fraud_or_wilful_wrongdoing"),
-        "The subsection addresses the sub-agent's responsibility to the agent but not the principal, except in cases of fraud or wilful wrongdoing.",
-        "Absence of both exceptions is not inferred; the provision does not establish the result where an exception applies."),
+    }, "subagent_acts_in_question",
+        "The subsection addresses the sub-agent's responsibility to the agent, and the distinct position as to the principal subject to an exception for fraud or wilful wrongdoing.",
+        "The responsibility-to-agent issue is not conditioned on absence of fraud or wilful wrongdoing. Absence of both exceptions is not inferred; this check does not determine the result where an exception applies."),
     "125(4)": rule("125(4)", "Delegation of agent's authority to act", {
         "agent_delegates_authority_to_act": "The agent delegates the agent's authority to act",
     }, "agent_delegates_authority_to_act", "The subsection states that an agent cannot delegate their authority to act.",
@@ -101,9 +101,9 @@ RULES = {
     "128": rule("128", "Selection of another agent with ordinary prudence", {
         "agent_selects_another_agent_for_principal": "The agent selects another agent for the principal",
         "agent_exercised_ordinary_prudence_in_selection": "The agent exercised the discretion an ordinarily prudent person would in a similar case",
-    }, all_("agent_selects_another_agent_for_principal", "agent_exercised_ordinary_prudence_in_selection"),
+    }, "agent_selects_another_agent_for_principal",
         "The provision addresses the selection standard and the selecting agent's responsibility for the selected agent's acts or negligence where the standard is met.",
-        "Ordinary prudence and other applicable duties require review."),
+        "The duty to exercise discretion is distinct from the qualified non-responsibility for acts or negligence where the standard is met. Ordinary prudence and other applicable duties require review."),
     "129(1)": rule("129(1)", "Ratification or disowning of act", {
         "act_done_by_person_on_behalf_of_another": "A person did an act on behalf of another",
         "act_done_without_other_person_knowledge": "The act was done without that other person's knowledge",
@@ -207,3 +207,24 @@ RULES = {
         "The provision addresses termination of the appointed sub-agent's authority, subject to section 146.",
         "The 2023 source cross-refers to section 146, which concerns agent accounts; the reference and effect require verification. Section 141 timing and other law also require review."),
 }
+
+# Branches isolate the source's distinct issues; they do not decide remedies.
+RULES["125(3)"]["branches"] = [
+    {"id": "responsibility_to_agent", "condition": "subagent_acts_in_question",
+     "source_effect_if_applicable": "The subsection addresses the sub-agent's responsibility to the agent for the sub-agent's acts."},
+    {"id": "principal_no_fraud_or_wilful_wrongdoing",
+     "condition": all_("subagent_acts_in_question", "no_fraud_or_wilful_wrongdoing"),
+     "source_effect_if_applicable": "The subsection states the sub-agent is not responsible to the principal, with an exception for fraud or wilful wrongdoing; the exception's effect requires review."},
+]
+RULES["128"]["branches"] = [
+    {"id": "selection_standard", "condition": "agent_selects_another_agent_for_principal",
+     "source_effect_if_applicable": "The subsection addresses exercising the discretion of an ordinarily prudent person in a similar case when selecting another agent."},
+    {"id": "prudent_selection", "condition": all_("agent_selects_another_agent_for_principal", "agent_exercised_ordinary_prudence_in_selection"),
+     "source_effect_if_applicable": "Where the stated discretion is exercised, the subsection addresses non-responsibility to the principal for the selected agent's acts or negligence."},
+]
+RULES["141"]["branches"] = [
+    {"id": "agent_not_aware", "condition": all_("termination_of_agent_authority", "termination_not_known_to_agent"),
+     "source_effect_if_applicable": "The provision addresses termination not taking effect before it becomes known to the agent."},
+    {"id": "third_party_not_aware", "condition": all_("termination_of_agent_authority", "termination_not_known_to_third_party"),
+     "source_effect_if_applicable": "The provision separately addresses termination not taking effect with regard to a third party before it becomes known to that person."},
+]
