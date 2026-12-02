@@ -91,6 +91,23 @@ Section 139 separately identifies the reasonable-notice issue and damage suffere
 
 Section 125(3)'s sub-agent-to-agent responsibility issue is now separated from the principal-facing issue, whose stated exception concerns fraud or wilful wrongdoing. Section 128's selection-duty issue is separated from the qualified non-responsibility where the stated prudence is exercised. Consequently, `condition_indicator` for those two sections now reflects the main issue, while the conditional branch indicators show the separate qualifications. A failed or unknown branch does **not** establish the result of an exception or liability. Sections 141, 144(2), 145(2) and 165 likewise distinguish their party-specific or consequence-specific branches. None of the branches makes a legal finding; check the text, circumstances, related provisions and applicable law.
 
+## Workspace dashboard and auto-runner
+
+Start the workspace port and its automatic multi-Act runner together (Python standard library only):
+
+```sh
+# Local-only by default; creates the disabled catalog template if absent.
+python3 -m contract_reasoner.workspace_server --port 8000 --workers 200 --max-requests 200 --poll 60
+# For a sandbox preview, explicitly listen on all interfaces:
+python3 -m contract_reasoner.workspace_server --host 0.0.0.0 --port 8000 --workers 200 --max-requests 200 --poll 60
+```
+
+The dashboard is **read-only**: it displays the current runner state, catalog labels, aggregate draft progress, role list and configured limits. Refreshing the page never starts work or sends data. It does not serve source files, draft contents, credentials, local paths or provider errors. However, it has **no authentication** and exposes catalog titles, citations and status to anyone who can reach the port or preview URL. Use localhost or a trusted access-controlled proxy when metadata is sensitive; do not expose it on an untrusted network. Do not put confidential information in catalog labels.
+
+Starting the server also starts a fresh auto-continue cycle immediately and repeats every `--poll` seconds (minimum 60). The default is **plan only, with no provider transmission**. The current catalog, if present, is never overwritten; otherwise a disabled template is created. Stop any existing workforce watch using the same output directory before starting this runner; both use the same lock. The dashboard and runner stop together when the process exits, so use a persistent supervisor if they must survive session or machine termination.
+
+To permit model requests, configure an authorized catalog and the environment described below, then explicitly start the server with `--allow-send-data`. This switch is only available at process startup, never through the dashboard. Per-excerpt local-processing and AI-input permissions, current-law verification, cost and rate-limit review still apply. A per-cycle request budget is not a total spending limit. Failed jobs are not retried automatically, and failed or invalid drafts prevent moving to the next Act. If a cycle fails, the dashboard shows an error without displaying provider or local-file details. Inspect the workspace configuration locally. Stop the server before performing a one-shot `workforce --retry-errors` run, then restart it. Output is local, unencrypted and ignored by Git; the workforce does not discover Acts or approve legal drafts.
+
 ## Multi-Act auto-continue workforce
 
 The optional workforce schedules up to **200 concurrent role tasks** using threads in a single process; these are not 200 independently autonomous agents. Roles are `source_audit`, `issue_spotting`, `exceptions`, `drafting`, `test_design`, and `cross_references`. Every enabled provision is sent separately to each selected role. Cross-reference tasks identify references in the supplied excerpt; they do not retrieve or compare other Acts automatically. All outputs are non-executable, unverified drafts—not legal advice, approved rules, or completed legal review.

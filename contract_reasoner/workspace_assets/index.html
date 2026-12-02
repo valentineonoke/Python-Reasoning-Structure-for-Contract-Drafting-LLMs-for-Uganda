@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Monitor the local contract research workforce.">
+  <title>Workforce overview · Clausework</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" aria-label="Clausework home"><span class="brand-mark">C<span>.</span></span><span><strong>Clausework</strong><small>LEGAL RESEARCH WORKSPACE</small></span></a>
+      <div class="nav-label">WORKSPACE</div>
+      <nav class="nav" aria-label="Workspace sections">
+        <a class="nav-link active" href="#overview"><span class="nav-icon">◫</span> Overview <span class="nav-arrow">↗</span></a>
+        <a class="nav-link" href="#act-queue"><span class="nav-icon">▤</span> Act queue</a>
+        <a class="nav-link" href="#roles"><span class="nav-icon">⌘</span> Worker roles</a>
+        <a class="nav-link" href="#guardrails"><span class="nav-icon">◇</span> Guardrails</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-card"><span class="sidebar-card-icon">✳</span><div><strong>Built for careful work</strong><p>Research drafts stay subject to human review.</p></div></div>
+        <div class="sidebar-foot"><span class="avatar">UG</span><span>Uganda workspace<small>Research prototype</small></span><span class="foot-dots">···</span></div>
+      </div>
+    </aside>
+    <main class="main" id="overview">
+      <header class="topbar"><div class="breadcrumbs">Workspace <span>/</span> <strong>Overview</strong></div><div class="top-actions"><span class="top-label"><span class="pulse-dot" id="top-dot"></span><span id="top-status">Connecting</span></span><button id="refresh" class="refresh" type="button" aria-label="Refresh dashboard">↻ <span>Refresh</span></button></div></header>
+      <div class="content">
+        <div class="heading-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> WORKFORCE OVERVIEW</div><h1>Research in motion<span>.</span></h1><p class="lead">A quieter way to keep complex legal research moving.</p></div><div class="heading-date"><span>WORKSPACE STATUS</span><strong id="heading-status">Checking runner…</strong></div></div>
+        <section class="hero" aria-labelledby="hero-title"><div class="hero-copy"><div class="hero-kicker"><span class="green-dot"></span> AUTO-CONTINUE WORKFORCE</div><h2 id="hero-title">Work that keeps<br>moving forward.</h2><p>Monitor your review queue, understand what’s next, and keep human judgment at the center of every draft.</p><div class="hero-bottom"><span class="hero-badge" id="hero-mode">Checking mode</span><span class="hero-note" id="hero-cycle">Waiting for first cycle</span></div></div><div class="hero-graphic" aria-hidden="true"><div class="orb orb-one"></div><div class="orb orb-two"></div><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="orbit-center"><span>§</span></div><i class="spark spark-a">✳</i><i class="spark spark-b">✦</i><i class="spark spark-c">✳</i><div class="graphic-caption">RESEARCH · REVIEW · REFINE</div></div></section>
+        <div id="error-banner" class="error-banner hidden" role="status"></div>
+        <section class="metrics" aria-label="Workforce metrics">
+          <article class="metric"><div class="metric-top"><span>RUNNER</span><span class="metric-icon">◴</span></div><strong id="metric-runner">—</strong><small id="metric-runner-detail">Connecting to workspace</small></article>
+          <article class="metric"><div class="metric-top"><span>ENABLED ACTS</span><span class="metric-icon">▤</span></div><strong id="metric-acts">—</strong><small>In the configured catalog</small></article>
+          <article class="metric"><div class="metric-top"><span>DRAFT TASKS</span><span class="metric-icon">↗</span></div><strong id="metric-drafts">—</strong><small id="metric-drafts-detail">Awaiting first cycle</small></article>
+          <article class="metric"><div class="metric-top"><span>WORKER CAPACITY</span><span class="metric-icon">⌘</span></div><strong id="metric-workers">—</strong><small>Maximum concurrent tasks</small></article>
+        </section>
+        <div class="columns">
+          <section class="panel queue-panel" id="act-queue"><div class="panel-head"><div><div class="section-kicker">THE WORK AHEAD</div><h2>Act queue</h2><p>Acts move in catalog order when their draft tasks finish.</p></div><span class="counter" id="catalog-count">— in catalog</span></div><div id="act-list" class="act-list"><div class="empty">Loading the catalog…</div></div><div class="panel-footer"><span class="info-icon">i</span><span>Draft completion is not legal review or proof of coverage.</span></div></section>
+          <section class="panel runner-panel"><div class="panel-head"><div><div class="section-kicker">AUTO-CONTINUE</div><h2>Runner details</h2><p>A fresh process checks the catalog each cycle.</p></div><span class="live-chip"><span></span> LIVE</span></div><div class="runner-details"><div><span>Mode</span><strong id="detail-mode">—</strong></div><div><span>Cycle interval</span><strong id="detail-interval">—</strong></div><div><span>Request budget</span><strong id="detail-budget">—</strong></div><div><span>Last completed</span><strong id="detail-last">—</strong></div><div><span>Last cycle requests</span><strong id="detail-requests">—</strong></div></div><div class="runner-note"><div class="runner-note-icon">↗</div><div><strong>Ready when you are</strong><p id="runner-note">Configure authorized sources and a provider before enabling requests.</p></div></div></section>
+        </div>
+        <section class="roles-section" id="roles"><div class="section-title"><div><div class="section-kicker">A DIFFERENT LENS ON EVERY DETAIL</div><h2>Specialist roles</h2><p>Selected roles work on each enabled excerpt independently.</p></div><span class="muted-label">6 ROLES AVAILABLE</span></div><div class="roles-grid" id="role-list"></div></section>
+        <section class="guardrail" id="guardrails"><div class="guardrail-icon">◇</div><div><div class="section-kicker">A NOTE ON RESPONSIBLE USE</div><h3>Human review is the final step.</h3><p>The workforce does not verify current law or automatically approve its output. Confirm source rights and have a qualified reviewer check all drafts, authorities and exceptions.</p></div><span class="guardrail-tag">REVIEW REQUIRED</span></section>
+        <footer><span><strong>Clausework</strong> <span class="footer-divider">/</span> Contract research workspace</span><span>Built for thoughtful legal work <span class="footer-star">✳</span></span></footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
